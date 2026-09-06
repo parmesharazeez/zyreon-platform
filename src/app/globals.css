@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
+@theme {
+  /* Typography */
+  --font-sans: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+
+  /* Brand Colors */
+  --color-zyreon-black: #000000;
+  --color-zyreon-dark: #0A0A0A;
+  --color-zyreon-accent: #EAB308; /* Sophisticated Gold */
+  --color-zyreon-accent-muted: #CA8A04;
+  --color-zyreon-glass: rgba(255, 255, 255, 0.03);
+  --color-zyreon-glass-border: rgba(255, 255, 255, 0.08);
+
+  /* Spacing & Radius */
+  --radius-premium: 1.25rem;
+  --radius-tight: 0.5rem;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: var(--color-zyreon-black);
+  --foreground: #FFFFFF;
+  --accent: var(--color-zyreon-accent);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Utility */
+.glass {
+  background: var(--color-zyreon-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-zyreon-glass-border);
+}
+
+/* Premium Text Selection */
+::selection {
+  background: var(--color-zyreon-accent);
+  color: var(--color-zyreon-black);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-zyreon-black);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #222;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #333;
 }

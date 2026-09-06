@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  xp            Int       @default(0)
+  level         Int       @default(1)
+  streak        Int       @default(0)
+  lastActive    DateTime  @updatedAt
+  enrollments   Enrollment[]
+  achievements  UserAchievement[]
+  submissions   ChallengeSubmission[]
+}
+
+model Workshop {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  difficulty  String    // Beginner, Intermediate, Advanced
+  lessons     Lesson[]
+  enrollments Enrollment[]
+}
+
+model Lesson {
+  id          String    @id @default(cuid())
+  workshopId  String
+  workshop    Workshop  @relation(fields: [workshopId], references: [id])
+  title       String
+  content     String    // Markdown/JSON
+  order       Int
+  quizzes     Quiz[]
+}
+
+model Enrollment {
+  id         String   @id @default(cuid())
+  userId     String
+  workshopId String
+  user       User     @relation(fields: [userId], references: [id])
+  workshop   Workshop @relation(fields: [workshopId], references: [id])
+  progress   Float    @default(0) // 0 to 100
+  completed  Boolean  @default(false)
+}
+
+model Quiz {
+  id        String   @id @default(cuid())
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id])
+  questions Question[]
+}
+
+model Question {
+  id        String   @id @default(cuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id])
+  text      String
+  options   String[] // JSON array of options
+  answer    Int      // Index of correct option
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  icon        String
+  criteria    String   // Logical key for unlock
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  user          User        @relation(fields: [userId], references: [id])
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  unlockedAt    DateTime    @default(now())
+}
+
+model Challenge {
+  id          String   @id @default(cuid())
+  title       String
+  requirements String
+  xpReward    Int
+  submissions  ChallengeSubmission[]
+}
+
+model ChallengeSubmission {
+  id          String   @id @default(cuid())
+  userId      String
+  challengeId String
+  user        User     @relation(fields: [userId], references: [id])
+  challenge   Challenge @relation(fields: [challengeId], references: [id])
+  content     String
+  aiFeedback  String?
+  score       Int?
+  status      String    // Pending, Approved, Needs-Work
+}
