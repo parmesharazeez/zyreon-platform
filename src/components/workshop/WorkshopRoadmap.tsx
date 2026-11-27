@@ -1,63 +1,77 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
-import { CheckCircle, Circle, Lock } from 'lucide-react';
 import Link from 'next/link';
-
-interface Lesson {
-  id: string;
-  title: string;
-  order: number;
-  completed: boolean;
-  locked: boolean;
-}
+import { CheckCircle, Circle, Lock, ArrowLeft } from 'lucide-react';
+import type { LessonData } from '@/data/zyreon';
 
 interface WorkshopRoadmapProps {
-  lessons: Lesson[];
+  workshopTitle: string;
+  lessons: LessonData[];
   currentLessonId: string;
   onLessonSelect: (id: string) => void;
 }
 
-export default function WorkshopRoadmap({ lessons, currentLessonId, onLessonSelect }: WorkshopRoadmapProps) {
+export default function WorkshopRoadmap({
+  workshopTitle,
+  lessons,
+  currentLessonId,
+  onLessonSelect,
+}: WorkshopRoadmapProps) {
+  const sorted = [...lessons].sort((a, b) => a.order - b.order);
+
   return (
-    <div className="flex flex-col h-full p-6 border-r border-white/10 bg-zyreon-dark/30">
-      <div className="mb-8">
-        <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-4">Roadmap</h3>
-        <div className="text-xl font-bold tracking-tighter">Curriculum</div>
+    <aside className="flex flex-col h-full p-6 border-b lg:border-b-0 lg:border-r border-[var(--rule)] bg-[var(--stone)]/60">
+      <div className="mb-6">
+        <Link
+          href="/workshops"
+          className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] hover:text-[var(--ink)] no-underline mb-4"
+        >
+          <ArrowLeft size={13} />
+          All workshops
+        </Link>
+        <p className="label" style={{ marginBottom: '6px' }}>
+          Curriculum
+        </p>
+        <h2 className="text-xl font-medium tracking-tight">{workshopTitle}</h2>
       </div>
 
-      <div className="flex flex-col gap-6 relative">
-        <div className="absolute left-5 top-4 bottom-4 w-0.5 bg-white/10" />
-
-        {lessons.sort((a, b) => a.order - b.order).map((lesson, index) => {
+      <div className="flex flex-col gap-3">
+        {sorted.map((lesson, index) => {
           const isActive = lesson.id === currentLessonId;
-
           return (
-            <div
+            <button
               key={lesson.id}
-              className="relative pl-12 group cursor-pointer"
+              type="button"
+              disabled={lesson.locked}
               onClick={() => !lesson.locked && onLessonSelect(lesson.id)}
+              className={`w-full text-left p-3.5 border transition flex items-start gap-3 rounded-[2px] ${
+                isActive
+                  ? 'bg-[var(--paper)] border-[var(--accent)]'
+                  : 'bg-transparent border-[var(--rule)] hover:border-[var(--rule-strong)]'
+              } ${lesson.locked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
-              <div className={`absolute left-0 top-1 w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all duration-300 ${
-                isActive ? 'bg-zyreon-accent text-black scale-110 shadow-lg shadow-zyreon-accent/20' :
-                lesson.completed ? 'bg-green-500 text-white' : 'bg-zyreon-black border border-white/20 text-white/40'
-              }`}>
-                {lesson.completed ? <CheckCircle size={20} /> :
-                 lesson.locked ? <Lock size={20} /> :
-                 <Circle size={20} />}
-              </div>
-
-              <div className={`transition-all duration-300 ${isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-100'}`}>
-                <div className={`text-sm font-bold ${isActive ? 'text-zyreon-accent' : 'text-white'}`}>
+              <span className="mt-0.5 shrink-0 text-[var(--accent)]">
+                {lesson.completed ? (
+                  <CheckCircle size={16} />
+                ) : lesson.locked ? (
+                  <Lock size={16} className="text-[var(--muted)]" />
+                ) : (
+                  <Circle size={16} className={isActive ? 'text-[var(--accent)]' : 'text-[var(--muted)]'} />
+                )}
+              </span>
+              <div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.09em] text-[var(--muted)] mb-1">
+                  Lesson 0{index + 1}
+                </div>
+                <div className="text-sm font-medium text-[var(--ink)] leading-snug">
                   {lesson.title}
                 </div>
-                <div className="text-[10px] text-white/40 uppercase tracking-wider">Lesson 0{index + 1}</div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
-    </div>
+    </aside>
   );
 }

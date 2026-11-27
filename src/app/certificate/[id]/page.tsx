@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
-import { Award, CheckCircle } from 'lucide-react';
+import Image from 'next/image';
+import { Award } from 'lucide-react';
 import { useParams } from 'next/navigation';
 
 export default function CertificatePage() {
@@ -10,53 +10,50 @@ export default function CertificatePage() {
   const certId = params.id;
 
   return (
-    <div className="min-h-screen bg-zyreon-black text-white flex items-center justify-center p-6 print:bg-white print:text-black">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative max-w-4xl w-full aspect-[1.414/1] glass p-12 rounded-lg border-[16px] border-double border-zyreon-accent flex flex-col items-center justify-center text-center print:border-black print:bg-white print:text-black print:shadow-none"
-      >
-        <div className="absolute top-12 left-12">
-          <div className="text-zyreon-accent font-bold tracking-tighter text-2xl">ZYREON</div>
-        </div>
-        <div className="absolute top-12 right-12">
-          <div className="text-white/20 font-mono text-xs print:text-black/20">CERT-ID: {certId}</div>
-        </div>
-
-        <div className="mb-12">
-          <Award size={80} className="mx-auto mb-6 text-zyreon-accent print:text-black" />
-          <h1 className="text-6xl font-serif font-bold mb-4 tracking-tight print:text-black">Certificate of Completion</h1>
-          <div className="w-32 h-1 bg-zyreon-accent mx-auto print:bg-black" />
+    <section className="band flex items-center justify-center px-6">
+      <div className="relative max-w-4xl w-full bg-[var(--paper)] p-10 md:p-16 border-2 border-[var(--ink)] text-center">
+        <div className="flex items-center justify-between mb-12 pb-6 border-b border-[var(--rule)]">
+          <Image
+            src="/assets/zyreon-wordmark.png"
+            alt="zyreon"
+            width={108}
+            height={22}
+            className="h-[22px] w-auto"
+          />
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--muted)]">
+            CERT-ID: {certId}
+          </span>
         </div>
 
-        <div className="space-y-8 mb-16">
-          <p className="text-2xl text-white/60 print:text-black/60">This is to certify that</p>
-          <h2 className="text-5xl font-bold italic underline underline-offset-8 decoration-zyreon-accent print:text-black print:decoration-black">
+        <Award size={44} className="mx-auto mb-5 text-[var(--accent)]" />
+        <p className="label">Certificate of Completion</p>
+
+        <div className="space-y-4 my-10">
+          <p className="muted mx-auto">This certifies that</p>
+          <h1 style={{ fontSize: 'clamp(28px, 4vw, 48px)' }}>
             Parmeshar Azeez Singh Bawa
+          </h1>
+          <p className="muted mx-auto">has completed all missions and evaluations in</p>
+          <h2 className="text-[var(--accent)]" style={{ fontSize: 'clamp(22px, 2.8vw, 32px)' }}>
+            AI Agents &amp; Autonomous Workflows
           </h2>
-          <p className="text-2xl text-white/60 print:text-black/60">
-            has successfully completed the workshop
-          </p>
-          <h3 className="text-4xl font-bold text-zyreon-accent print:text-black">
-            AI Agents & Autonomous Workflows
-          </h3>
         </div>
 
-        <div className="grid grid-cols-2 gap-24 w-full max-w-2xl mt-12">
-          <div className="text-center">
-            <div className="border-t border-white/20 pt-4 print:border-black">
-              <p className="font-bold print:text-black">Parmeshar</p>
-              <p className="text-xs text-white/40 print:text-black/40">Zyreon Founder</p>
-            </div>
+        <div className="grid grid-cols-2 gap-12 max-w-lg mx-auto pt-8 border-t border-[var(--rule)]">
+          <div>
+            <p className="font-medium mb-1">Parmeshar</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] m-0">
+              Zyreon Founder
+            </p>
           </div>
-          <div className="text-center">
-            <div className="border-t border-white/20 pt-4 print:border-black">
-              <p className="font-bold print:text-black">{new Date().toLocaleDateString()}</p>
-              <p className="text-xs text-white/40 print:text-black/40">Date of Issue</p>
-            </div>
+          <div>
+            <p className="font-medium mb-1">{new Date().toLocaleDateString()}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)] m-0">
+              Date of Issue
+            </p>
           </div>
         </div>
-      </motion.div>
-    </div>
+      </div>
+    </section>
   );
 }

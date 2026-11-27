@@ -2,7 +2,7 @@ import { ai } from '../index';
 
 export interface TutorContext {
   lessonContent: string;
-  userProgress: any;
+  userProgress: Record<string, unknown>;
   chatHistory: { role: 'user' | 'assistant', content: string }[];
   userName: string;
 }

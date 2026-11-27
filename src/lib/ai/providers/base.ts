@@ -8,5 +8,5 @@ export interface AIResponse {
 
 export interface AIProvider {
   generateText(prompt: string, systemPrompt?: string): Promise<AIResponse>;
-  generateJSON<T>(prompt: string, schema: any, systemPrompt?: string): Promise<T>;
+  generateJSON<T>(prompt: string, schema: unknown, systemPrompt?: string): Promise<T>;
 }

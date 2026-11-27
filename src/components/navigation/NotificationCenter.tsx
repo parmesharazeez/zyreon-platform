@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, CheckCircle, Trophy, Flame, X } from 'lucide-react';
+import { Bell, CheckCircle, Trophy, Flame } from 'lucide-react';
 
 interface Notification {
   id: string;
@@ -13,110 +12,85 @@ interface Notification {
   time: string;
 }
 
-const MOCK_NOTIFICATIONS: Notification[] = [
+const INITIAL_NOTIFICATIONS: Notification[] = [
   {
     id: '1',
-    title: 'Achievement Unlocked!',
-    message: 'You just earned the "First Step" badge.',
-    type: 'achievement',
+    title: 'Workshop Updated',
+    message: 'AI Agents & Tool-Use module is live with interactive rubric checks.',
+    type: 'system',
     read: false,
-    time: '2m ago'
+    time: 'Today',
   },
   {
     id: '2',
-    title: 'Streak Maintained',
-    message: '7 days in a row! You are on fire.',
-    type: 'streak',
+    title: 'Lab Ready',
+    message: 'Token Visualizer and Prompt Playground are online.',
+    type: 'achievement',
     read: false,
-    time: '1h ago'
+    time: '1h ago',
   },
-  {
-    id: '3',
-    title: 'New Workshop Available',
-    message: 'AI Agents v2.0 is now live in the discovery tab.',
-    type: 'system',
-    read: true,
-    time: '5h ago'
-  }
 ];
 
 export default function NotificationCenter() {
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
 
   const markAsRead = (id: string) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   return (
-    <>
+    <div className="relative">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-white/70 hover:text-white transition-colors"
+        className="relative p-2 text-[var(--muted)] hover:text-[var(--ink)] transition-colors"
+        aria-label="Notifications"
       >
-        <Bell size={20} />
-        {notifications.some(n => !n.read) && (
-          <span className="absolute top-2 right-2 w-2 h-2 bg-zyreon-accent rounded-full" />
+        <Bell size={18} />
+        {notifications.some((n) => !n.read) && (
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[var(--accent)] rounded-full" />
         )}
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            className="absolute right-0 top-full mt-4 w-80 glass rounded-3xl border border-white/10 overflow-hidden z-50 shadow-2xl"
-          >
-            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-white/5">
-              <h3 className="font-bold">Notifications</h3>
-              <button
-                onClick={() => setNotifications(prev => prev.map(n => ({ ...n, read: true })))}
-                className="text-[10px] font-bold text-zyreon-accent uppercase tracking-widest hover:underline"
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-3 w-80 bg-[var(--paper)] border border-[var(--rule-strong)] shadow-xl z-50">
+          <div className="p-3.5 border-b border-[var(--rule)] flex items-center justify-between bg-[var(--stone)]">
+            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--ink)]">Updates</span>
+            <button
+              type="button"
+              onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
+              className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--accent)] hover:underline"
+            >
+              Mark all read
+            </button>
+          </div>
+          <div className="max-h-80 overflow-y-auto">
+            {notifications.map((n) => (
+              <div
+                key={n.id}
+                onClick={() => markAsRead(n.id)}
+                className={`p-3.5 border-b border-[var(--rule)] cursor-pointer transition-colors ${
+                  n.read ? 'bg-[var(--paper)]' : 'bg-[var(--stone)]/60 hover:bg-[var(--stone)]'
+                }`}
               >
-                Mark all read
-              </button>
-            </div>
-
-            <div className="max-h-96 overflow-y-auto custom-scrollbar">
-              {notifications.length === 0 ? (
-                <div className="p-8 text-center text-white/40 text-sm">
-                  No notifications yet.
-                </div>
-              ) : (
-                notifications.map(n => (
-                  <div
-                    key={n.id}
-                    onClick={() => markAsRead(n.id)}
-                    className={`p-4 border-b border-white/5 cursor-pointer transition-colors ${
-                      n.read ? 'bg-transparent' : 'bg-white/5 hover:bg-white/10'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`p-2 rounded-lg ${
-                        n.type === 'achievement' ? 'bg-blue-500/20 text-blue-400' :
-                        n.type === 'streak' ? 'bg-orange-500/20 text-orange-400' :
-                        'bg-white/10 text-white/60'
-                      }`}>
-                        {n.type === 'achievement' ? <Trophy size={14} /> :
-                         n.type === 'streak' ? <Flame size={14} /> :
-                         <CheckCircle size={14} />}
-                      </div>
-                      <div className="flex-grow">
-                        <div className="flex justify-between items-center mb-1">
-                          <h4 className="text-sm font-bold">{n.title}</h4>
-                          <span className="text-[10px] text-white/30">{n.time}</span>
-                        </div>
-                        <p className="text-xs text-white/60 leading-relaxed">{n.message}</p>
-                      </div>
-                    </div>
+                <div className="flex items-start gap-3">
+                  <div className="p-1.5 border border-[var(--rule)] text-[var(--accent)] shrink-0">
+                    {n.type === 'achievement' ? <Trophy size={13} /> : n.type === 'streak' ? <Flame size={13} /> : <CheckCircle size={13} />}
                   </div>
-                ))
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+                  <div className="flex-grow">
+                    <div className="flex justify-between items-center mb-1">
+                      <h4 className="text-sm font-medium text-[var(--ink)]">{n.title}</h4>
+                      <span className="font-mono text-[10px] text-[var(--faint)]">{n.time}</span>
+                    </div>
+                    <p className="text-xs text-[var(--muted)] leading-relaxed m-0">{n.message}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

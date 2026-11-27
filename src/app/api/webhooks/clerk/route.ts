@@ -1,6 +1,8 @@
 import { Webhook } from 'svix';
 import { headers } from 'next/headers';
-import { prisma } from '@/lib/db';
+import { getPrisma } from '@/lib/db';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
@@ -29,7 +31,14 @@ export async function POST(req: Request) {
   // Create a new Svix instance with your secret.
   const wh = new Webhook(WEBHOOK_SECRET);
 
-  let evt: any;
+  let evt: {
+    type: string;
+    data: {
+      first_name?: string | null;
+      last_name?: string | null;
+      email_addresses: { email_address: string }[];
+    };
+  };
 
   // Verify the payload's signature using the Webhook's verify method
   try {
@@ -37,7 +46,7 @@ export async function POST(req: Request) {
       "svix-id": svix_id,
       "svix-timestamp": svix_timestamp,
       "svix-signature": svix_signature,
-    });
+    }) as unknown as typeof evt;
   } catch (err) {
     console.error('Error verifying webhook:', err);
     return new Response('Error occured', {
@@ -49,11 +58,11 @@ export async function POST(req: Request) {
   const eventType = evt.type;
 
   if (eventType === 'user.created' || eventType === 'user.updated') {
-    const { id, first_name, last_name, email_addresses } = evt.data;
+    const { first_name, last_name, email_addresses } = evt.data;
     const email = email_addresses[0].email_address;
     const name = `${first_name || ''} ${last_name || ''}`.trim();
 
-    await prisma.user.upsert({
+    await getPrisma().user.upsert({
       where: { email },
       update: { name },
       create: {

@@ -1,114 +1,126 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Command } from 'cmdk';
-import { Search, ArrowRight, Sparkles, BookOpen, Trophy, FlaskConical, Users, User } from 'lucide-react';
-import Link from 'next/link';
+import { Search, ArrowRight, Layers, FileText, Compass, User, ExternalLink } from 'lucide-react';
+import { FOUNDER } from '@/data/zyreon';
 
 const COMMAND_ITEMS = [
   {
-    group: 'Explore',
+    group: 'Agency',
     items: [
-      { label: 'Workshops', href: '/workshops', icon: BookOpen, description: 'Master AI through guided paths' },
-      { label: 'Quizzes', href: '/quizzes', icon: Trophy, description: 'Test your knowledge and earn XP' },
-      { label: 'Challenges', href: '/challenges', icon: Sparkles, description: 'Hands-on AI missions' },
-      { label: 'AI Lab', href: '/lab', icon: FlaskConical, description: 'Experiment with AI tools' },
-      { label: 'Community', href: '/community', icon: Users, description: 'Connect with other builders' },
-    ]
+      { label: 'Home', href: '/', icon: Compass, description: 'Zyreon Brand Marketing & Growth Agency' },
+      { label: 'Services', href: '/services', icon: Layers, description: 'Brand narrative, creative engines, and growth systems' },
+      { label: 'Selected Work', href: '/case-studies', icon: FileText, description: 'Transformations & documented engagements' },
+      { label: 'Brand Diagnostic', href: '/contact', icon: ArrowRight, description: 'Get a tailored growth & positioning audit' },
+    ],
   },
   {
-    group: 'Account',
+    group: 'Editorial & Founder',
     items: [
-      { label: 'Dashboard', href: '/dashboard', icon: User, description: 'Your learning command center' },
-      { label: 'Profile', href: '/profile', icon: User, description: 'Your skills and achievements' },
-    ]
-  }
+      { label: 'About Zyreon', href: '/about', icon: User, description: 'Our mission and founder Parmeshar' },
+      { label: 'Journal', href: '/insights', icon: FileText, description: 'Essays on brand, trust, and growth craft' },
+      { label: 'Parmeshar on LinkedIn', href: FOUNDER.linkedin, icon: ExternalLink, description: 'Connect directly with the founder', external: true },
+      { label: `Instagram (${FOUNDER.instagramHandle})`, href: FOUNDER.instagram, icon: ExternalLink, description: 'Follow Zyreon creative & brand updates', external: true },
+      { label: `Email (${FOUNDER.email})`, href: FOUNDER.gmailHref, icon: ExternalLink, description: 'Open a new message in Gmail', external: true },
+    ],
+  },
 ];
 
-export default function CommandMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const toggleMenu = useCallback(() => setIsOpen((prev) => !prev), []);
+export default function CommandMenu({
+  isOpen,
+  onOpenChange,
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        toggleMenu();
+        onOpenChange(!isOpen);
       }
+      if (e.key === 'Escape') onOpenChange(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleMenu]);
+  }, [isOpen, onOpenChange]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-32 px-6">
-      {/* Backdrop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={toggleMenu}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-28 px-4">
+      <div
+        onClick={() => onOpenChange(false)}
+        className="absolute inset-0 bg-[rgba(18,18,16,0.36)] backdrop-blur-xs"
       />
 
-      {/* Menu */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: -20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: -20 }}
-        className="relative w-full max-w-2xl glass rounded-3xl overflow-hidden shadow-2xl border border-white/10"
-      >
+      <div className="relative w-full max-w-xl bg-[var(--paper)] border border-[var(--rule-strong)] shadow-2xl overflow-hidden rounded-[4px]">
         <Command>
-          <div className="flex items-center px-4 py-4 border-b border-white/10">
-            <Search className="text-white/40 mr-3" size={20} />
-            <input
+          <div className="flex items-center px-4 py-3.5 border-b border-[var(--rule)]">
+            <Search className="text-[var(--muted)] mr-3 shrink-0" size={18} />
+            <Command.Input
               autoFocus
-              className="bg-transparent border-none outline-none text-white text-lg w-full placeholder:text-white/30"
-              placeholder="Type a command or search..."
+              value={query}
+              onValueChange={setQuery}
+              className="bg-transparent border-none outline-none text-[var(--ink)] text-base w-full placeholder:text-[var(--faint)]"
+              placeholder="Jump to services, work, about, or diagnostic..."
             />
-            <div className="flex items-center gap-1 px-2 py-1 bg-white/5 rounded-lg border border-white/10 text-[10px] text-white/40 font-mono">
-              <span>⌘</span><span>K</span>
-            </div>
+            <span className="px-2 py-0.5 border border-[var(--rule-strong)] font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
+              ESC
+            </span>
           </div>
 
-          <div className="p-2 max-h-[60vh] overflow-y-auto">
+          <Command.List className="p-2 max-h-[60vh] overflow-y-auto">
+            <Command.Empty className="py-10 text-center text-sm text-[var(--muted)] font-mono">
+              No matching page found.
+            </Command.Empty>
             {COMMAND_ITEMS.map((group) => (
-              <div key={group.group} className="mb-4">
-                <div className="px-3 py-2 text-xs font-semibold text-white/40 uppercase tracking-wider">
-                  {group.group}
-                </div>
-                <Command.List>
-                  {group.items.map((item) => (
-                    <Command.Item
-                      key={item.label}
-                      onSelect={() => {
-                        window.location.href = item.href;
-                        setIsOpen(false);
-                      }}
-                      className="flex items-center justify-between px-3 py-3 rounded-xl text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white/5 rounded-lg group-hover:bg-zyreon-accent/20 transition-colors">
-                          <item.icon size={18} className="text-white/60 group-hover:text-zyreon-accent" />
-                        </div>
-                        <div>
-                          <div className="font-medium">{item.label}</div>
-                          <div className="text-xs text-white/40">{item.description}</div>
-                        </div>
+              <Command.Group
+                key={group.group}
+                heading={group.group}
+                className="mb-3 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.1em] [&_[cmdk-group-heading]]:text-[var(--muted)]"
+              >
+                {group.items.map((item) => (
+                  <Command.Item
+                    key={item.href}
+                    value={`${item.label} ${item.description}`}
+                    onSelect={() => {
+                      if ('external' in item && item.external) {
+                        window.open(item.href, '_blank', 'noopener,noreferrer');
+                      } else {
+                        router.push(item.href);
+                      }
+                      onOpenChange(false);
+                      setQuery('');
+                    }}
+                    className="flex items-center justify-between px-3 py-2.5 rounded-[2px] text-[var(--ink)] aria-selected:bg-[var(--stone)] hover:bg-[var(--stone)] transition-colors cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 border border-[var(--rule)] bg-[var(--paper)] text-[var(--accent)]">
+                        <item.icon size={16} />
                       </div>
-                      <ArrowRight size={16} className="text-white/20 group-hover:text-white transition-colors" />
-                    </Command.Item>
-                  ))}
-                </Command.List>
-              </div>
+                      <div>
+                        <div className="text-sm font-medium">{item.label}</div>
+                        <div className="text-xs text-[var(--muted)]">{item.description}</div>
+                      </div>
+                    </div>
+                    <ArrowRight size={14} className="text-[var(--muted)] group-hover:text-[var(--accent)] transition-colors" />
+                  </Command.Item>
+                ))}
+              </Command.Group>
             ))}
+          </Command.List>
+          <div className="px-4 py-2.5 border-t border-[var(--rule)] bg-[var(--stone)]/60 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+            <span>↑↓ Navigate &middot; ↵ Open</span>
+            <span>ESC Close</span>
           </div>
         </Command>
-      </motion.div>
+      </div>
     </div>
   );
 }

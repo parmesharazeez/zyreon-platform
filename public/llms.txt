@@ -1,0 +1,16 @@
+# Zyreon
+
+> Brand marketing & growth agency founded by Parmeshar. Strategy meets creativity—connecting message, audience, and purpose to build recognition, trust, and meaningful human transformation.
+
+## Core Pages
+- Home: /
+- Services: /services
+- Selected Work: /case-studies
+- About & Founder: /about
+- Journal: /insights
+- Brand & Growth Diagnostic: /contact
+
+## Founder & Socials
+- Email: zyreonsupport@gmail.com
+- LinkedIn: https://www.linkedin.com/in/parmeshar/
+- Instagram: https://www.instagram.com/zyreon.co/

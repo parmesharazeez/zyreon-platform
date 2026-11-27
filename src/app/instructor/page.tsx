@@ -1,113 +1,84 @@
-'use client';
-
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Plus, BookOpen, Users, BarChart3, Settings, Trash2, Edit3 } from 'lucide-react';
-
-const MOCK_INSTRUCTOR_WORKSHOPS = [
-  { id: 'w1', title: 'AI Foundations', students: 1240, completion: '78%', status: 'Published' },
-  { id: 'w2', title: 'Prompt Engineering', students: 850, completion: '62%', status: 'Draft' },
-  { id: 'w3', title: 'AI Agents', students: 0, completion: '0%', status: 'Draft' },
-];
+import { Plus } from 'lucide-react';
+import { WORKSHOPS } from '@/data/zyreon';
 
 export default function InstructorDashboard() {
   return (
-    <div className="min-h-screen bg-zyreon-black text-white p-6 md:p-12">
-      <div className="max-w-7xl mx-auto">
-        <header className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-8">
-          <div>
-            <div className="flex items-center gap-3 text-zyreon-accent mb-4">
-              <BookOpen size={20} />
-              <span className="text-xs font-bold uppercase tracking-widest">Instructor Hub</span>
+    <>
+      <section className="page-head">
+        <div className="wrap">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <p className="label">Instructor Hub</p>
+              <h1>Course Studio</h1>
+              <p className="lead">Manage workshop curricula, lesson completion, and rubric definitions.</p>
             </div>
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tighter">Course <span className="text-zyreon-accent">Studio</span></h1>
+            <button type="button" className="btn">
+              <Plus size={15} />
+              New workshop
+            </button>
           </div>
-          <button className="px-8 py-4 bg-white text-black rounded-full font-bold hover:bg-zyreon-accent transition-all flex items-center gap-2 transform hover:scale-105 active:scale-95">
-            <Plus size={20} />
-            Create New Workshop
-          </button>
-        </header>
+        </div>
+      </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Analytics Overview */}
-          <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            <div className="glass p-8 rounded-3xl border border-white/10">
-              <div className="text-white/40 text-sm font-medium mb-2">Total Students</div>
-              <div className="text-4xl font-black">2,090</div>
-              <div className="text-green-400 text-xs mt-2 font-bold">+12% this month</div>
+      <section className="band--tight band--seam">
+        <div className="wrap">
+          <div className="kpis">
+            <div className="kpi">
+              <span className="kpi__n">2,090</span>
+              <span className="kpi__l">Total learners</span>
             </div>
-            <div className="glass p-8 rounded-3xl border border-white/10">
-              <div className="text-white/40 text-sm font-medium mb-2">Avg. Completion</div>
-              <div className="text-4xl font-black">68%</div>
-              <div className="text-white/40 text-xs mt-2 font-bold">Across 3 workshops</div>
+            <div className="kpi">
+              <span className="kpi__n">68%</span>
+              <span className="kpi__l">Avg. completion</span>
             </div>
-            <div className="glass p-8 rounded-3xl border border-white/10">
-              <div className="text-white/40 text-sm font-medium mb-2">Total XP Awarded</div>
-              <div className="text-4xl font-black">1.2M</div>
-              <div className="text-zyreon-accent text-xs mt-2 font-bold">High engagement</div>
+            <div className="kpi">
+              <span className="kpi__n">{WORKSHOPS.length}</span>
+              <span className="kpi__l">Active workshops</span>
             </div>
-          </div>
-
-          {/* Workshop Management Table */}
-          <div className="lg:col-span-3">
-            <div className="glass rounded-[3rem] border border-white/10 overflow-hidden">
-              <div className="p-8 border-b border-white/10 flex items-center justify-between">
-                <h3 className="text-2xl font-bold">Your Workshops</h3>
-                <div className="flex items-center gap-2 text-xs font-mono text-white/40">
-                  <BarChart3 size={16} />
-                  <span>Real-time analytics enabled</span>
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="text-white/40 text-xs uppercase tracking-widest border-b border-white/10">
-                      <th className="px-8 py-6">Workshop</th>
-                      <th className="px-8 py-6">Students</th>
-                      <th className="px-8 py-6">Completion</th>
-                      <th className="px-8 py-6">Status</th>
-                      <th className="px-8 py-6 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {MOCK_INSTRUCTOR_WORKSHOPS.map((workshop) => (
-                      <tr key={workshop.id} className="group hover:bg-white/5 transition-colors">
-                        <td className="px-8 py-6 font-bold">{workshop.title}</td>
-                        <td className="px-8 py-6 text-white/60">{workshop.students}</td>
-                        <td className="px-8 py-6">
-                          <div className="flex items-center gap-3">
-                            <div className="h-1.5 w-24 bg-white/10 rounded-full overflow-hidden">
-                              <div className="h-full bg-zyreon-accent" style={{ width: workshop.completion }} />
-                            </div>
-                            <span className="text-xs font-mono">{workshop.completion}</span>
-                          </div>
-                        </td>
-                        <td className="px-8 py-6">
-                          <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
-                            workshop.status === 'Published' ? 'bg-green-500/10 text-green-400' : 'bg-yellow-500/10 text-yellow-400'
-                          }`}>
-                            {workshop.status}
-                          </span>
-                        </td>
-                        <td className="px-8 py-6 text-right">
-                          <div className="flex items-center justify-end gap-3">
-                            <button className="p-2 text-white/40 hover:text-white transition-colors">
-                              <Edit3 size={18} />
-                            </button>
-                            <button className="p-2 text-white/40 hover:text-red-400 transition-colors">
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            <div className="kpi">
+              <span className="kpi__n">1.2M</span>
+              <span className="kpi__l">Total XP awarded</span>
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section className="band band--stone">
+        <div className="wrap">
+          <div className="surface-card overflow-hidden">
+            <div className="p-6 border-b border-[var(--rule)] flex items-center justify-between">
+              <h2 style={{ fontSize: '22px' }}>Published Workshops</h2>
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                Live Catalog
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--rule)] font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <th className="px-6 py-4 font-normal">Workshop</th>
+                    <th className="px-6 py-4 font-normal">Difficulty</th>
+                    <th className="px-6 py-4 font-normal">Lessons</th>
+                    <th className="px-6 py-4 font-normal">Reward</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--rule)] text-sm">
+                  {WORKSHOPS.map((w) => (
+                    <tr key={w.slug}>
+                      <td className="px-6 py-4 font-medium">{w.title}</td>
+                      <td className="px-6 py-4 font-mono text-xs uppercase text-[var(--muted)]">
+                        {w.difficulty}
+                      </td>
+                      <td className="px-6 py-4 font-mono text-xs">{w.lessons.length}</td>
+                      <td className="px-6 py-4 font-mono text-xs text-[var(--accent)]">{w.xp} XP</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
