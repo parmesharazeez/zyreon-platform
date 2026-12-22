@@ -45,6 +45,7 @@ export const action = z
       "change",
       "schedule",
       "run",
+      "retry",
       "archive",
       "comment",
       "accept",
@@ -103,6 +104,7 @@ export function transition(
     payment?: string;
     order?: string;
     generated?: string;
+    mock?: boolean;
   } = {},
 ) {
   const {
@@ -168,8 +170,21 @@ export function transition(
           tax: String(a.tax ?? 0),
           currency: "INR",
           author: actor.uid,
+          mode:
+            internal.generated && (internal.demo || internal.mock)
+              ? "Mock draft"
+              : "",
         };
-        const text = internal.generated || body;
+        let text = internal.generated || body;
+        if (k === "reports") {
+          const sources = rows.filter((r) => r.kind === "metrics").slice(0, 8);
+          if (sources.length)
+            text +=
+              "\n\nSources\n" +
+              sources
+                .map((r) => [r.due, r.title, r.body, r.data.source].join(" · "))
+                .join("\n");
+        }
         check(text, "Write the draft first.");
         add(k, title, {
           state: "admin_review",
@@ -226,6 +241,7 @@ export function transition(
           ].includes(k),
         );
         if (k === "meetings") check(due, "Add a meeting time.");
+        if (k === "contacts") check(email, "Enter the contact email.");
         add(k, title, {
           body,
           due,
@@ -297,7 +313,7 @@ export function transition(
       if (t.kind === "content_items") check(briefApproved);
       add("content_versions", t.title, {
         body: t.body,
-        visibility: "staff",
+        visibility: t.kind === "proposals" ? "admin" : "staff",
         data: { parent: t.id, version: String(t.revision) },
       });
       change(t, {
@@ -369,6 +385,7 @@ export function transition(
           t.kind === "content_items" &&
           briefApproved &&
           ["approved", "scheduled"].includes(t.state) &&
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\+05:30$/.test(due) &&
           Number.isFinite(Date.parse(due)),
         "Choose approved work and a valid date.",
       );
@@ -383,6 +400,13 @@ export function transition(
         visibility: "admin",
         state: "queued",
         data: { parent: t.id, key: t.id + "-" + (t.revision + 1) },
+      });
+    } else if (op === "retry") {
+      check(admin && t.kind === "jobs" && t.state === "failed");
+      change(t, {
+        state: "queued",
+        body: "",
+        data: { ...t.data, retries: "0" },
       });
     } else if (op === "run") {
       check(

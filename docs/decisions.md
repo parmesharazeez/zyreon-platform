@@ -3,3 +3,9 @@
 - Retain Next.js, strict TypeScript, the existing public brand system and Clerk identity. A second auth provider would create two identities per person. Use Supabase-compatible PostgreSQL through a separate restricted connection, keeping the legacy Prisma schema independent.
 - Keep unconfigured previews usable through an explicitly fictional browser sandbox. No browser-selected role can authorise server access. Avoid local disk persistence in serverless deployments.
 - Explain diagnostic priority from the visitor’s own constraint. Avoid pretending this is a measured growth percentile. No automatic outbound messages or real charges.
+- Deploy preview behind existing Vercel team authentication. Configure Mumbai functions close to the databases. Keep commercial release separate from the personal test environment.
+- Use a restricted schema and security-invoker views over versioned records. This avoids duplicating tenant policy definitions. Use a narrow definer function for single-use invite claims.
+- Limit reference uploads to 500 KB per file while keeping them in Postgres. Serve actor-bound attachments through expiring URLs. Move to managed object storage before accepting larger work.
+- Default the client review role to approval-enabled membership. The founder must explicitly grant each owner or collaborator access. No live posting or automated outbound contact.
+- Keep pricing in integer paise, default invoice tax to zero, and use India time. Stored preferences do not change the billing currency or scheduling zone yet.
+- Updated Next.js and pinned two compatible transitive package fixes after npm audit. Scoped out the inherited workshop data model from the agency deployment.

@@ -25,8 +25,7 @@ export async function POST(req: Request) {
   }
 
   // Get the body
-  const payload = await req.json();
-  const body = JSON.stringify(payload);
+  const body = await req.text();
 
   // Create a new Svix instance with your secret.
   const wh = new Webhook(WEBHOOK_SECRET);
@@ -47,8 +46,8 @@ export async function POST(req: Request) {
       "svix-timestamp": svix_timestamp,
       "svix-signature": svix_signature,
     }) as unknown as typeof evt;
-  } catch (err) {
-    console.error('Error verifying webhook:', err);
+  } catch {
+    console.error('Invalid Clerk webhook signature');
     return new Response('Error occured', {
       status: 400
     });

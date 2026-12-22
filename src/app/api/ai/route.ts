@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Add a prompt before running the AI tool.' }, { status: 400 });
   }
 
-  if (!process.env.CLAUDE_API_KEY && !process.env.NEXT_PUBLIC_CLAUDE_API_KEY) {
+  if (!process.env.CLAUDE_API_KEY) {
     return NextResponse.json({ error: 'Add a Claude API key in the project environment to enable AI tools.' }, { status: 503 });
   }
 

@@ -6,6 +6,8 @@ test("RLS isolates tenants, billing, staff drafts and membership writes", async 
   const db = new PGlite();
   try {
     await db.exec(readFileSync("supabase/migrations/001_platform.sql", "utf8"));
+    for (const m of ["002_view_permissions", "003_scoped_actions"])
+      await db.exec(readFileSync("supabase/migrations/" + m + ".sql", "utf8"));
     const a = crypto.randomUUID(),
       b = crypto.randomUUID();
     await db.exec(`insert into zyreon.records(organisation_id,kind,state,visibility,title,data) values
@@ -41,6 +43,20 @@ set role zyreon_runtime; set zyreon.uid='one';set zyreon.admin='no'`);
     ]);
     await db.exec("set zyreon.uid='unknown'");
     assert.deepEqual(await read(), []);
+    await db.exec(`set zyreon.admin='yes'; insert into zyreon.records(organisation_id,kind,state,visibility,title,data,amount) values
+    ('${b}','invitations','pending','admin','Invite','{"hash":"test","email":"person@example.com","role":"owner","expires":"2099-01-01"}',null),
+    ('${b}','proposals','client_review','buyer','Scope','{"email":"person@example.com","tax":"0"}',500);
+    set zyreon.admin='no'; set zyreon.email='wrong@example.com'`);
+    const claim = async () =>
+      (await db.query("select zyreon.claim_invite('test') as ok")).rows;
+    assert.deepEqual(await claim(), [{ ok: false }]);
+    await db.exec("set zyreon.email='person@example.com'");
+    await db.exec(`update zyreon.records set state='accepted' where kind='proposals';
+      insert into zyreon.records(organisation_id,kind,state,visibility,title,data,amount)
+      select organisation_id,'invoices','unpaid','buyer','Invoice',jsonb_build_object('email','person@example.com','proposal',id),amount from zyreon.proposals;
+      insert into zyreon.records(organisation_id,kind,state,visibility,title,data) values ('${b}','audit_logs','open','admin','accept','{"actor":"unknown"}')`);
+    assert.deepEqual(await claim(), [{ ok: true }]);
+    assert.deepEqual(await claim(), [{ ok: false }]);
   } finally {
     await db.close();
   }

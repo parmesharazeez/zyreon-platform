@@ -46,7 +46,7 @@ export async function transaction<T>(
 }
 export async function list(sql: Tx, org?: string) {
   const result =
-    await sql`select * from zyreon.records where deleted_at is null and kind not in ('oauth_tokens','diagnostic_reports','webhook_events') ${org ? sql`and organisation_id=${org}` : sql``} order by created_at desc`;
+    await sql`select id,organisation_id,kind,state,title,body,due,amount,revision,visibility,created_at,data-'file' as data from zyreon.records where deleted_at is null and kind not in ('oauth_tokens','diagnostic_reports','webhook_events') ${org ? sql`and organisation_id=${org}` : sql``} order by created_at desc`;
   return result.map(
     (r) =>
       ({

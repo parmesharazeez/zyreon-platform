@@ -50,7 +50,7 @@ test("two gates, stale approvals, edits and exactly one simulated publication", 
       id,
       op: "schedule",
       revision: 3,
-      due: "2020-01-01",
+      due: "2020-01-01T12:00+05:30",
     }),
   );
   const run = {

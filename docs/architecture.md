@@ -1,0 +1,9 @@
+# Architecture
+
+Next.js App Router serves the public pages, account gates and server handlers. Clerk authenticates. Server code derives the principal from the verified primary email and optional fixed ID. Neither an admin toggle nor client-supplied metadata authorises a request.
+
+Postgres runs in two separate Supabase Mumbai projects. The application connects through the transaction pooler, switches to zyreon_runtime, then sets transaction-local identity. The database role is a server credential. Never expose it through a public SQL endpoint. A single records table and security-invoker views implement the requested collections. This is a versioned document model with database constraints, indexes and shared RLS, not a fully normalised relational design. Several views are reserved for future adapters. Workspaces are created before proposal acceptance so there is a place to prepare work. Access is issued separately.
+
+The action schema narrows browser inputs. A transaction serialises commands per organisation, loads RLS-visible rows, computes changes, checks the expected revision and appends audit records. Client writes keep their original permissions. The claim function locks a hashed invitation and checks expiry and verified recipient. Trusted diagnostic, billing reconciliation and mock job handlers perform narrow server operations. Files use small Postgres payloads excluded from listings and actor-bound 15-minute download URLs. A larger deployment should migrate binary storage and paginate workspaces.
+
+The demo calls the same transition logic on in-memory fictional records. It cannot redeem invitations or grant database rights. The optional OpenAI adapter receives bounded, task-specific material. No provider key or positive cap means template mode. The isolated legacy education routes still use Prisma and their own setup.

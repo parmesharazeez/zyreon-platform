@@ -243,3 +243,30 @@
     margin-bottom: 15px;
   }
 }
+.desk table {
+  font-size: 14px;
+}
+.desk th,
+.desk td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.desk .mobile-sections {
+  display: none;
+}
+.desk .notice input {
+  color: var(--paper);
+}
+.desk .stats [aria-pressed="true"] {
+  background: var(--stone);
+  color: var(--accent-dark);
+}
+@media (max-width: 850px) {
+  .desk .mobile-sections {
+    display: block;
+  }
+  .desk nav {
+    display: none;
+  }
+}

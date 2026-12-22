@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { action, transition } from "@/lib/platform/workflow";
-import { agency, check, roleFor, row } from "@/lib/platform/model";
+import { agency, check, roleFor } from "@/lib/platform/model";
 import {
   transaction,
   identity,
@@ -26,37 +26,11 @@ export async function POST(req: Request) {
         .regex(/^[a-f0-9]{64}$/)
         .parse(body.token);
       await transaction(actor, async (sql) => {
-        await sql`select set_config('zyreon.admin','yes',true)`;
-        const [invite] =
-          await sql`select * from zyreon.invitations where data->>'hash'=${hash(key)} and state='pending' for update`;
+        const [result] =
+          await sql`select zyreon.claim_invite(${hash(key)}) as claimed`;
         check(
-          invite &&
-            invite.data.email === actor.email &&
-            Date.parse(invite.data.expires) > Date.now(),
-          "Invitation expired, used or issued to a different email.",
-        );
-        const org = invite.organisation_id;
-        check(
-          !(
-            await sql`select id from zyreon.memberships where organisation_id=${org} and data->>'user'=${actor.uid}`
-          ).length,
-          "Already a member.",
-        );
-        await insert(
-          sql,
-          row(org, "memberships", actor.email, {
-            visibility: "admin",
-            state: invite.data.role,
-            data: { user: actor.uid },
-          }),
-        );
-        await sql`update zyreon.records set state='used',revision=revision+1 where id=${invite.id}`;
-        await insert(
-          sql,
-          row(org, "audit_logs", "Invitation redeemed", {
-            visibility: "admin",
-            data: { actor: actor.uid },
-          }),
+          result.claimed,
+          "Invitation expired, already used or issued to a different email.",
         );
       });
       return Response.json({ ok: true });
@@ -78,8 +52,12 @@ export async function POST(req: Request) {
           "Choose an organisation first.",
         );
       const key = a.op === "invite" ? token() : undefined;
-      const opts: { inviteHash?: string; generated?: string; order?: string } =
-        { inviteHash: key && hash(key) };
+      const opts: {
+        inviteHash?: string;
+        generated?: string;
+        mock?: boolean;
+        order?: string;
+      } = { inviteHash: key && hash(key) };
       if (a.op === "order") {
         const invoice = rows.find((r) => r.id === a.id);
         check(actor.admin && invoice && a.revision === invoice.revision);
@@ -96,13 +74,13 @@ export async function POST(req: Request) {
               "The AI provider failed twice. Write manually or retry later.",
           };
         opts.generated = generated.text;
+        opts.mock = generated.run.data.model === "Mock";
       }
       const writes = transition(rows, actor, a, opts);
-      // Only server-computed effects may cross visibility boundaries (e.g. a buyer accepts and creates an invoice).
+      // All effects run under the original actor’s row policies.
       if (!actor.admin) {
         const role = roleFor(rows, actor, a.org);
         check(role !== "buyer" || a.op === "accept");
-        await sql`select set_config('zyreon.admin','yes',true)`;
       }
       for (const w of writes)
         await (w.revision === 1 ? insert : update)(sql, w);

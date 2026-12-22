@@ -5,6 +5,7 @@ import {
   list,
   databaseReady,
 } from "@/lib/platform/server";
+import { fileLink } from "@/lib/platform/files";
 import { redirect } from "next/navigation";
 import { Access, Exit } from "./Access";
 import Workspace from "./Workspace";
@@ -22,6 +23,13 @@ export default async function Portal({ admin = false }: { admin?: boolean }) {
       </section>
     );
   const rows = await transaction(actor, (sql) => list(sql));
+  for (const item of rows)
+    if (item.kind === "documents" && process.env.FILE_SIGNING_SECRET)
+      item.data.file = fileLink(
+        item.id,
+        actor.uid,
+        process.env.FILE_SIGNING_SECRET,
+      );
   if (!admin && !rows.length)
     return (
       <section className="wrap band">

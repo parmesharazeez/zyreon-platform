@@ -1,5 +1,5 @@
 "use client";
-import { useState, Fragment, useTransition } from "react";
+import { useState, Fragment, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -109,7 +109,41 @@ export default function Workspace({
       "Audit log",
       "Templates",
     ].includes(tab);
+  useEffect(() => {
+    const restore = () => {
+      const pair = window.history.state?.workspace;
+      if (pair && pair.uid === user.uid) {
+        setTab(pair.tab);
+        select(pair.org);
+        say("");
+        setLink("");
+        search("");
+        setScope("");
+      }
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [user.uid]);
   const go = (to: string, id?: string) => {
+    if (!demo) {
+      if (!history.state?.workspace)
+        history.replaceState(
+          { ...history.state, workspace: { uid: user.uid, org, tab } },
+          "",
+        );
+      history.pushState(
+        {
+          ...history.state,
+          workspace: {
+            uid: user.uid,
+            org: id && id !== agency ? id : org,
+            tab: to,
+          },
+        },
+        "",
+        "#" + to.toLowerCase().replaceAll(" ", "-"),
+      );
+    }
     if (id && id !== agency) select(id);
     setTab(to);
     say("");
@@ -200,6 +234,7 @@ export default function Workspace({
             "Project",
             "Studio",
             "Calendar",
+            "Ask workspace",
             "Approvals",
             "Reports",
           ],
@@ -250,7 +285,10 @@ export default function Workspace({
         </a>
       )}
       {r.data.author && <p className="muted small">{r.data.author}</p>}
-      {r.kind === "documents" && (
+      {r.kind === "documents" && !r.data.file && (
+        <p>File signing is unavailable.</p>
+      )}
+      {r.kind === "documents" && r.data.file && (
         <a className="btn" download={r.title} href={r.data.file}>
           Download
         </a>
@@ -264,9 +302,14 @@ export default function Workspace({
           {r.state === "done" ? "Reopen" : "Mark complete"}
         </button>
       )}
-      {r.kind === "jobs" && r.state === "queued" && (
-        <button className="btn" onClick={() => send({ ...ref(r), op: "run" })}>
-          Run due mock post
+      {r.kind === "jobs" && ["failed", "queued"].includes(r.state) && (
+        <button
+          className="btn"
+          onClick={() =>
+            send({ ...ref(r), op: r.state === "failed" ? "retry" : "run" })
+          }
+        >
+          {r.state === "failed" ? "Retry job" : "Run due mock post"}
         </button>
       )}
       {r.kind === "services" && (
@@ -422,7 +465,7 @@ export default function Workspace({
               "mailto:" +
               encodeURIComponent(r.data.email) +
               "?body=" +
-              encodeURIComponent("Hello " + r.title + ",\n\n" + r.body)
+              encodeURIComponent("Hello " + r.title + ",\n\n")
             }
           >
             Open email draft
@@ -523,7 +566,35 @@ export default function Workspace({
             ))}
           </div>
         ) : contacts.length ? (
-          contacts.map(card)
+          <div className="overflow-x-auto mt-6">
+            <table className="w-full text-left">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Stage</th>
+                  <th>{crm ? "Enquiry" : "Follow-up"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contacts.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      {r.title}
+                      <br />
+                      <span className="muted small">{r.data.email}</span>
+                    </td>
+                    <td>{r.state}</td>
+                    <td>
+                      <details>
+                        <summary>{r.due || "View details"}</summary>
+                        {card(r)}
+                      </details>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           empty("No matching contacts.")
         )}
@@ -661,7 +732,58 @@ export default function Workspace({
           Create your first organisation
         </button>
       );
-    if (tab === "Pipeline") return contacts();
+    if (tab === "Pipeline")
+      return (
+        <>
+          {contacts()}
+          {compose("activities", "Log outreach or a reply")}
+          {find("activities")
+            .filter((r) => r.title !== "Onboarding")
+            .map(article)}
+        </>
+      );
+    if (tab === "Ask workspace") {
+      const words = query
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((s) => s.length > 2);
+      const matches = rows.filter(
+        (r) =>
+          drafts.includes(r.kind) &&
+          r.state === "approved" &&
+          words.some((s) => (r.title + " " + r.body).toLowerCase().includes(s)),
+      );
+      return (
+        <>
+          <p>
+            Search approved work in this organisation. Results quote the
+            original material.
+          </p>
+          <label>
+            What do you need to know?
+            <input
+              className="field"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          {query &&
+            (matches.length
+              ? matches.map((r) => (
+                  <article key={r.id}>
+                    <p className="copy">{r.body}</p>
+                    <button
+                      className="underline"
+                      onClick={() => go(names[r.kind] || "Studio")}
+                    >
+                      {r.title} · v{r.revision} · {r.created_at.slice(0, 10)} ↗
+                    </button>
+                  </article>
+                ))
+              : empty("No approved material answers that yet."))}
+        </>
+      );
+    }
     if (tab === "Onboarding")
       return (
         <>
@@ -669,7 +791,10 @@ export default function Workspace({
           <button className="underline" onClick={() => go("Files")}>
             Add reference files
           </button>
-          {list(find("activities"), "No responses yet.")}
+          {list(
+            find("activities").filter((r) => r.title === "Onboarding"),
+            "No responses yet.",
+          )}
         </>
       );
     if (tab === "Project")
@@ -967,6 +1092,22 @@ export default function Workspace({
       )}
       <div className="layout">
         <aside className="sidebar">
+          <label className="mobile-sections">
+            Workspace section
+            <select
+              className="field"
+              value={tab}
+              onChange={(e) => go(e.target.value)}
+            >
+              {Object.entries(groups).map(([name, tabs]) => (
+                <optgroup key={name} label={name}>
+                  {tabs.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
           <nav aria-label="Workspace">
             {Object.entries(groups).map(([g, links]) => (
               <Fragment key={g}>

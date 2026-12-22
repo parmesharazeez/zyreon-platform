@@ -119,7 +119,7 @@ export function Access({
           </p>
         </div>
       </div>
-      <div className="rule mt-16 mb-6" />
+      <div className="rule" style={{ marginBlock: "48px 24px" }} />
       <Link href="/demo" className="link-arrow">
         Explore a fictional workspace <ArrowUpRight size={15} />
       </Link>

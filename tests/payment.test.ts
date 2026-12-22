@@ -40,3 +40,13 @@ test("retrieval excludes other tenants and unreleased drafts", () => {
     ["A"],
   );
 });
+import { fileLink, validLink } from "../src/lib/platform/files";
+test("signed downloads are bound to file and session identity", () => {
+  const key = "a".repeat(48);
+  const url = new URL(fileLink("doc", "person", key), "https://example.org");
+  assert.equal(validLink(url, "doc", "person", key), true);
+  assert.equal(validLink(url, "doc", "other", key), false);
+  assert.equal(validLink(url, "other", "person", key), false);
+  url.searchParams.set("expires", "1");
+  assert.equal(validLink(url, "doc", "person", key), false);
+});

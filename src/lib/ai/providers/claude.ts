@@ -7,7 +7,7 @@ export class ClaudeProvider implements AIProvider {
 
   constructor() {
     this.client = new Anthropic({
-      apiKey: process.env.CLAUDE_API_KEY || process.env.NEXT_PUBLIC_CLAUDE_API_KEY || '',
+      apiKey: process.env.CLAUDE_API_KEY || '',
     });
   }
 
