@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { name: 'Work', href: '/case-studies' },
   { name: 'About', href: '/about' },
   { name: 'Journal', href: '/insights' },
+  { name: 'Log in', href: '/login' },
 ];
 
 export default function Navbar() {

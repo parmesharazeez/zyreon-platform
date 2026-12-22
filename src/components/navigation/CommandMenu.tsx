@@ -10,6 +10,7 @@ const COMMAND_ITEMS = [
   {
     group: 'Agency',
     items: [
+      { label: 'Client and admin login', href: '/login', icon: User, description: 'Open your workspace' },
       { label: 'Home', href: '/', icon: Compass, description: 'Zyreon Brand Marketing & Growth Agency' },
       { label: 'Services', href: '/services', icon: Layers, description: 'Brand narrative, creative engines, and growth systems' },
       { label: 'Selected Work', href: '/case-studies', icon: FileText, description: 'Transformations & documented engagements' },

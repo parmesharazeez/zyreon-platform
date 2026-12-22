@@ -15,7 +15,7 @@ const publicRoutes = [
   '/community',
   '/sign-in',
   '/sign-up',
-  '/api/ai',
+  '/login','/invite','/privacy','/terms','/diagnostic','/demo','/api/webhooks/razorpay','/app','/admin','/api/platform',
   '/api/assessment',
   '/api/webhooks/clerk',
 ];

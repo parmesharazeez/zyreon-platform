@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react';
 import { FOUNDER } from '@/data/zyreon';
@@ -18,6 +18,8 @@ interface Recommendation {
 const TOTAL_STEPS = 7;
 
 export default function ContactAssessmentPage() {
+  const [consent,setConsent]=useState(false)
+  const [ready,setReady]=useState(false)
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -34,6 +36,12 @@ export default function ContactAssessmentPage() {
     timeline: '',
   });
 
+  useEffect(()=>{
+    try{const draft=JSON.parse(sessionStorage.getItem('zy-draft')||'null')
+    if(draft && Date.now()-draft.at<86400000){setFormData(draft.answers);setStep(draft.step)}}catch{}
+    setReady(true)
+  },[])
+  useEffect(()=>{if(ready&&!recommendation)try{sessionStorage.setItem('zy-draft',JSON.stringify({answers:formData,step,at:Date.now()}))}catch{}},[ready,formData,step,recommendation])
   const updateField = (key: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
     if (error) setError(null);
@@ -104,6 +112,8 @@ export default function ContactAssessmentPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateStep(step)) return;
+    if(step<6){handleNext();return}
+    if(!consent){setError('Please confirm consent to continue.');return}
     setSubmitting(true);
     setError(null);
 
@@ -111,13 +121,15 @@ export default function ContactAssessmentPage() {
       const res = await fetch('/api/assessment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({...formData,consent}),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'Could not generate diagnostic.');
         return;
       }
+      try{sessionStorage.removeItem('zy-draft')}catch{}
+      if(data.link){window.location.assign(data.link);return}
       setRecommendation(data.recommendation);
     } catch {
       setError('Connection failed. Please try submitting again.');
@@ -150,7 +162,7 @@ export default function ContactAssessmentPage() {
       <section className="band band--tight band--seam">
         <div className="wrap">
           {recommendation ? (
-            <div className="done">
+            <div className="done"><p>Preview only. Your answers haven’t been saved to the CRM. Use the email link to share them.</p>
               <div className="done__mark" aria-hidden="true">
                 <Check size={20} strokeWidth={2.5} />
               </div>
@@ -407,7 +419,8 @@ export default function ContactAssessmentPage() {
                     </div>
                   )}
 
-                  {error && <div className="form-error">{error}</div>}
+                  {step===6&&<label className="small"><input required type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree to Zyreon storing my answers and contacting me about this enquiry. <Link href="/privacy" className="underline">Privacy</Link></label>}
+                  {error && <div role="alert" className="form-error">{error}</div>}
 
                   <div className="form-actions">
                     {step > 0 && (

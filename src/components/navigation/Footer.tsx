@@ -64,6 +64,7 @@ export default function Footer() {
                   Instagram ({FOUNDER.instagramHandle}) <ArrowUpRight size={13} />
                 </a>
               </li>
+              <li><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></li>
               <li><a href="/llms.txt">llms.txt</a></li>
             </ul>
           </div>

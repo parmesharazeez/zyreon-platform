@@ -1,24 +1,16 @@
-import { NextResponse } from 'next/server';
-
-interface AssessmentPayload {
-  name?: string;
-  email?: string;
-  brand?: string;
-  stage?: string;
-  bottleneck?: string;
-  mission?: string;
-  timeline?: string;
-}
-
-export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as AssessmentPayload | null;
-  if (!body || !body.name?.trim() || !body.email?.trim()) {
-    return NextResponse.json(
-      { error: 'Please complete the required fields before submitting.' },
-      { status: 400 }
-    );
-  }
-
+import { NextResponse } from 'next/server'
+import { diagnostic,intake } from '@/lib/platform/diagnostic'
+import { databaseReady,transaction,system,hash,token,guard,fail,insert } from '@/lib/platform/server'
+import { check } from '@/lib/platform/model'
+export async function POST(request:Request){
+try{
+ guard(request,8,16000)
+ const input=intake.safeParse(await request.json())
+ check(input.success,'Check all answers and confirm consent before submitting.')
+ const body=input.data
+ const key=token()
+ const rows=diagnostic(body,hash(key))
+ if(databaseReady)await transaction(system,async sql=>{for(const r of rows)await insert(sql,r)})
   let focus = {
     pillarId: 'brand',
     pillarTitle: 'Brand & Narrative Architecture',
@@ -64,9 +56,11 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
+    link:databaseReady?'/diagnostic/result/'+key:null,
     receivedAt: new Date().toISOString(),
     name: body.name.trim(),
     brand: body.brand?.trim() || 'Your brand',
     recommendation: focus,
   });
+}catch(e){return fail(e)}
 }
