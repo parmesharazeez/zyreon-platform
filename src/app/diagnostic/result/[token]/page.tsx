@@ -1,13 +1,60 @@
-import {transaction,hash,databaseReady} from '@/lib/platform/server'
-import {notFound} from 'next/navigation'
-export const metadata={robots:{index:false},referrer:'no-referrer' as const}
-export default async function Result({params}:{params:Promise<{token:string}>}){
-const {token}=await params
-if(!databaseReady||!/^\w{64}$/.test(token))notFound()
-const [report]=await transaction({uid:'anonymous',email:'',admin:false},sql=>sql`select title,body,data from zyreon.diagnostic_reports where data->>'hash'=${hash(token)}`,hash(token))
-if(!report)return <section className="wrap band"><h1>This link is no longer available.</h1><a href="/diagnostic" className="btn">Start again</a></section>
-return <section className="wrap band"><p className="label">Growth diagnostic · Private for seven days</p><h1>Start with <span className="serif-em">{report.title}.</span></h1>
-<p className="lead mt-6">You told us, “{report.data.reason}”.</p><div className="kpis my-8">{Object.entries(JSON.parse(report.data.scores)).map(([label,value])=><div className="kpi" key={label}><div className="kpi__n">{String(value)}/3</div>{label}</div>)}</div>
-<p className="small muted">Priority scores reflect your answers. Your main constraint scores 3, a launch or scaling priority scores 2, and other areas score 1.</p><h2 className="mb-4">Your first move</h2><p>{report.body}</p>
-<a className="btn btn--accent" href="mailto:zyreonsupport@gmail.com?subject=Diagnostic%20review%20call">Request a review call</a></section>
+import { transaction, hash, databaseReady } from "@/lib/platform/server";
+import { notFound } from "next/navigation";
+export const metadata = {
+  robots: { index: false },
+  referrer: "no-referrer" as const,
+};
+export default async function Result({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const { token } = await params;
+  if (!databaseReady || !/^\w{64}$/.test(token)) notFound();
+  const [report] = await transaction(
+    { uid: "anonymous", email: "", admin: false },
+    (sql) =>
+      sql`select title,body,data from zyreon.diagnostic_reports where data->>'hash'=${hash(token)}`,
+    hash(token),
+  );
+  if (!report)
+    return (
+      <section className="wrap band">
+        <h1>This link is no longer available.</h1>
+        <a href="/diagnostic" className="btn">
+          Start again
+        </a>
+      </section>
+    );
+  return (
+    <section className="wrap band">
+      <p className="label">Growth diagnostic · Private for seven days</p>
+      <h1>
+        Start with <span className="serif-em">{report.title}.</span>
+      </h1>
+      <p className="lead mt-6">You told us, “{report.data.reason}”.</p>
+      <div className="kpis my-8">
+        {Object.entries(JSON.parse(report.data.scores)).map(
+          ([label, value]) => (
+            <div className="kpi" key={label}>
+              <div className="kpi__n">{String(value)}/3</div>
+              {label}
+            </div>
+          ),
+        )}
+      </div>
+      <p className="small muted">
+        Priority scores reflect your answers. Your main constraint scores 3, a
+        launch or scaling priority scores 2, and other areas score 1.
+      </p>
+      <h2 className="mb-4">Your first move</h2>
+      <p>{report.body}</p>
+      <a
+        className="btn btn--accent"
+        href="mailto:zyreonsupport@gmail.com?subject=Diagnostic%20review%20call"
+      >
+        Request a review call
+      </a>
+    </section>
+  );
 }

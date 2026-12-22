@@ -1,0 +1,245 @@
+.desk {
+  font-size: 15px;
+  max-width: 1450px;
+  padding-block: 32px 80px;
+  overflow-wrap: anywhere;
+}
+.desk button,
+.desk select {
+  cursor: pointer;
+}
+.desk header,
+.desk .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.desk header {
+  border-bottom: 1px solid var(--rule-strong);
+  padding-bottom: 22px;
+  margin-bottom: 30px;
+}
+.desk .layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 68px);
+}
+.desk .sidebar {
+  border-right: 1px solid var(--rule);
+  padding-right: 18px;
+}
+.desk nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  line-height: 1.35;
+}
+.desk nav button:hover {
+  background: var(--stone);
+}
+.desk nav button[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.desk nav .label {
+  margin: 20px 0 10px 12px;
+  font-size: 10px;
+}
+.desk .label {
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.desk h1 {
+  font-size: clamp(38px, 4.3vw, 64px);
+  margin-bottom: 26px;
+}
+.desk h2 {
+  font-size: clamp(23px, 2.7vw, 32px);
+  margin: 26px 0 16px;
+}
+.desk h3 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+.desk article,
+.desk .panel {
+  border: 1px solid var(--rule-strong);
+  padding: clamp(16px, 2.3vw, 28px);
+  margin: 14px 0;
+  border-radius: var(--r-sm);
+  min-width: 0;
+}
+.desk .panel {
+  background: var(--stone);
+}
+.desk form,
+.desk .stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.desk summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.desk details[open] > summary {
+  margin-bottom: 16px;
+}
+.desk .actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.desk .field,
+.desk select {
+  font-size: 15px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.desk label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  min-width: 0;
+}
+.desk .btn {
+  font-size: 14px;
+  height: auto;
+  min-height: 39px;
+  padding: 8px 18px;
+  justify-self: start;
+}
+.desk .btn:disabled {
+  opacity: 0.6;
+}
+.desk .twos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 16px;
+}
+.desk .copy {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin-block: 12px;
+}
+.desk .signal {
+  color: var(--accent-dark);
+  font: 12px var(--font-mono);
+  text-transform: uppercase;
+}
+.desk .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  border-block: 1px solid var(--rule-strong);
+  margin-block: 24px;
+}
+.desk .stats button {
+  text-align: left;
+  padding: 18px 10px;
+}
+.desk .stats button:hover {
+  color: var(--accent);
+}
+.desk .stats strong {
+  display: block;
+  font-size: 42px;
+  letter-spacing: -0.05em;
+  font-weight: 500;
+}
+.desk .item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--rule);
+  width: 100%;
+  gap: 12px;
+  text-align: left;
+}
+.desk .item:hover {
+  color: var(--accent);
+}
+.desk .notice {
+  position: sticky;
+  top: 74px;
+  z-index: 4;
+  padding: 14px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  margin: 12px 0;
+}
+.desk .board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(170px, 1fr));
+  overflow: auto;
+  gap: 12px;
+}
+.desk .board article {
+  padding: 12px;
+  font-size: 13px;
+}
+.desk .dates {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin-top: 18px;
+}
+.desk .dates > div {
+  background: var(--paper);
+  min-height: 80px;
+  padding: 6px;
+  font-size: 12px;
+}
+.desk .dates span {
+  display: block;
+  background: var(--stone);
+  color: var(--accent-dark);
+  padding: 4px;
+}
+.desk :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 850px) {
+  .desk .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk .sidebar {
+    border: 0;
+    padding: 0;
+  }
+  .desk nav {
+    display: flex;
+    overflow: auto;
+    gap: 4px;
+    white-space: nowrap;
+    padding-bottom: 10px;
+  }
+  .desk nav .label {
+    display: none;
+  }
+  .desk nav button {
+    width: auto;
+  }
+  .desk .dates > div {
+    padding: 3px;
+    font-size: 10px;
+  }
+  .desk .dates span {
+    padding: 1px;
+  }
+  .desk header {
+    margin-bottom: 15px;
+  }
+}

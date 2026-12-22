@@ -1,0 +1,70 @@
+import { test, expect } from "@playwright/test";
+test("founder releases a draft, client comments, approves and simulates payment", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("Review queue");
+  await click("Share for approval");
+  await click("View as client");
+  await click("Approvals");
+  const article = page
+    .locator("article")
+    .filter({ hasText: "A quieter start" });
+  await article.locator("textarea").fill("Ready for review");
+  await article.getByText("Add comment").click();
+  await expect(article.getByText("Ready for review")).toBeVisible();
+  await article.getByText("Approve version").click();
+  await click("Studio");
+  await expect(article.getByText("approved", { exact: true })).toBeVisible();
+  await click("Billing");
+  await click("Simulate payment");
+  await expect(page.getByText("paid", { exact: true })).toBeVisible();
+  await click("View as founder");
+  await click("Studio");
+  await article.locator("input[type=datetime-local]").fill("2025-01-01T12:00");
+  await article.getByText("Schedule mock post").click();
+  await click("Jobs");
+  await click("Run due mock post");
+  await expect(page.getByText("done", { exact: true })).toBeVisible();
+});
+test("anonymous admin is gated and sign-in opens", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(
+    page.getByText("Founder workspace", { exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.locator(".cl-modalContent")).toBeVisible({
+    timeout: 15000,
+  });
+});
+test("diagnostic persists and returns a private report", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL?.includes("localhost") || process.env.TEST_INTAKE !== "1",
+    "Run on local preview database only",
+  );
+  await page.goto("/diagnostic");
+  const next = () => page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#f-name").fill("Fictional QA");
+  await next();
+  await page.locator("#f-email").fill("demo@example.com");
+  await next();
+  await page.locator("#f-brand").fill("Fictional QA studio");
+  await next();
+  await page.locator("label.choice").first().click();
+  await next();
+  await page.locator("label.choice").nth(1).click();
+  await next();
+  await page.locator("#f-mission").fill("Help artists show their work.");
+  await next();
+  await page.locator("label.choice").first().click();
+  await page.getByRole("checkbox").check();
+  await page.getByText("See my diagnostic").click();
+  await expect(page.locator("h1")).toContainText("Creative", {
+    timeout: 18000,
+  });
+});
