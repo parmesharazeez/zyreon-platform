@@ -3,3 +3,4 @@
 3. Extended intake, CRM write, consent and expiring result route. Added rubric test.
 4. Organisation, project, onboarding data, brand review and task operations implemented. Separate Mumbai preview and production databases provisioned and migrated.
 5. Added versioned prompts, approved-context filter, OpenAI structured generation, local template fallback and scheduling tests.
+6. Server actions, single-use invites, proposal acceptance, order creation and signed payment handler added. Provider calls remain untested.
