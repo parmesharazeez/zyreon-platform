@@ -38,6 +38,13 @@ export const action = z
   .object({
     op: z.enum([
       "add",
+      "slot",
+      "withdraw",
+      "revoke",
+      "privacy",
+      "policy",
+      "activate",
+      "resolve",
       "edit",
       "stage",
       "release",
@@ -137,7 +144,53 @@ export function transition(
     (r) => r.kind === "brand_profiles" && r.state !== "archived",
   );
   const briefApproved = brand?.state === "approved";
-  if (op === "add" || op === "generate") {
+  if (op === "slot") {
+    check(
+      admin &&
+        org === agency &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:(00|30)$/.test(due) &&
+        Date.parse(due + "+05:30") > Date.now(),
+      "Choose a future half-hour slot in IST.",
+    );
+    check(
+      !rows.some(
+        (r) =>
+          r.kind === "meetings" && r.due === due && r.state !== "withdrawn",
+      ),
+      "This slot already exists.",
+    );
+    add("meetings", "Diagnostic review", {
+      state: "available",
+      due,
+      visibility: "admin",
+    });
+  } else if (op === "privacy") {
+    check(member || role === "collaborator");
+    check(
+      [
+        "Access request",
+        "Correction request",
+        "Erasure request",
+        "Withdraw consent",
+      ].includes(title),
+    );
+    add("settings", title, {
+      visibility: "admin",
+      state: "requested",
+      body,
+      data: { user: actor.uid, email: actor.email },
+    });
+  } else if (op === "policy") {
+    check(
+      admin && org === agency && a.amount && a.amount <= 3650,
+      "Choose between 1 and 3650 days.",
+    );
+    add("settings", "Lead retention", {
+      visibility: "admin",
+      state: "active",
+      data: { days: String(a.amount) },
+    });
+  } else if (op === "add" || op === "generate") {
     const k = a.kind;
     check(k && title, "Add a title.");
     if (k === "organisations") {
@@ -288,7 +341,43 @@ export function transition(
     );
     const t = target,
       isDraft = drafts.includes(t.kind);
-    if (op === "stage") {
+    if (op === "withdraw") {
+      check(
+        admin &&
+          org === agency &&
+          t.kind === "meetings" &&
+          t.state === "available",
+      );
+      change(t, { state: "withdrawn" });
+    } else if (op === "resolve") {
+      check(
+        admin && t.kind === "settings" && t.state === "requested" && body,
+        "Record how the request was handled.",
+      );
+      change(t, { state: "resolved", data: { ...t.data, resolution: body } });
+    } else if (op === "revoke") {
+      check(
+        admin &&
+          ((t.kind === "invitations" && t.state === "pending") ||
+            (t.kind === "memberships" && !t.data.revokedUser)),
+      );
+      if (t.kind === "invitations") change(t, { state: "revoked" });
+      else {
+        change(t, {
+          data: {
+            ...t.data,
+            user: "inactive:" + t.id,
+            revokedUser: t.data.user,
+          },
+        });
+        for (const related of rows.filter((v) => v.data.email === t.title)) {
+          if (related.kind === "invitations" && related.state === "pending")
+            change(related, { state: "revoked" });
+          if (related.visibility === "buyer")
+            change(related, { visibility: "owner" });
+        }
+      }
+    } else if (op === "stage") {
       const choices =
         t.kind === "leads" && admin
           ? stages
@@ -467,6 +556,10 @@ export function transition(
           (internal.payment || internal.demo),
       );
       change(t, { state: "paid" });
+      add("notifications", "Payment confirmed · " + t.title, {
+        visibility: "admin",
+        data: { invoice: t.id },
+      });
       add("payments", t.title, {
         amount: t.amount,
         state: "captured",

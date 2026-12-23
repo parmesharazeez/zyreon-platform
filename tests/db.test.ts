@@ -6,7 +6,11 @@ test("RLS isolates tenants, billing, staff drafts and membership writes", async 
   const db = new PGlite();
   try {
     await db.exec(readFileSync("supabase/migrations/001_platform.sql", "utf8"));
-    for (const m of ["002_view_permissions", "003_scoped_actions"])
+    for (const m of [
+      "002_view_permissions",
+      "003_scoped_actions",
+      "20261223104057_access_and_intake",
+    ])
       await db.exec(readFileSync("supabase/migrations/" + m + ".sql", "utf8"));
     const a = crypto.randomUUID(),
       b = crypto.randomUUID();
@@ -55,6 +59,19 @@ set role zyreon_runtime; set zyreon.uid='one';set zyreon.admin='no'`);
       insert into zyreon.records(organisation_id,kind,state,visibility,title,data,amount)
       select organisation_id,'invoices','unpaid','buyer','Invoice',jsonb_build_object('email','person@example.com','proposal',id),amount from zyreon.proposals;
       insert into zyreon.records(organisation_id,kind,state,visibility,title,data) values ('${b}','audit_logs','open','admin','accept','{"actor":"unknown"}')`);
+    const activate = async () =>
+      (
+        await db.query(
+          "select zyreon.activate_paid(id) as ok from zyreon.invoices where title='Invoice'",
+        )
+      ).rows;
+    assert.deepEqual(await activate(), [{ ok: false }]);
+    await db.exec(`set zyreon.admin='yes'; update zyreon.records set state='paid' where title='Invoice';
+    insert into zyreon.records(organisation_id,kind,visibility,title,amount,state,data) select organisation_id,'payments','admin','Test payment',amount,'captured',jsonb_build_object('invoice',id) from zyreon.invoices where title='Invoice';
+    set zyreon.admin='no';set zyreon.uid='paid-buyer'`);
+    assert.deepEqual(await activate(), [{ ok: true }]);
+    assert.deepEqual(await activate(), [{ ok: false }]);
+    await db.exec("set zyreon.uid='unknown'");
     assert.deepEqual(await claim(), [{ ok: true }]);
     assert.deepEqual(await claim(), [{ ok: false }]);
   } finally {

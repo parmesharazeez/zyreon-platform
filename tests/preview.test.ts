@@ -147,3 +147,46 @@ test(
     );
   },
 );
+import { reserve } from "../src/lib/platform/book";
+import { diagnostic } from "../src/lib/platform/diagnostic";
+import { throttle } from "../src/lib/platform/server";
+test(
+  "report booking handles replay and competing leads under hosted policies",
+  { skip: process.env.TEST_PREVIEW_DB !== "1" },
+  async () => {
+    const end = new Error("roll back booking fixtures");
+    await assert.rejects(
+      transaction(system, async (sql) => {
+        const first = hash(token()),
+          other = hash(token());
+        const input = {
+          name: "Test",
+          brand: "Fictional QA",
+          email: "qa@example.com",
+          website: "",
+          stage: "Launch",
+          timeline: "Soon",
+          bottleneck: "Content feels inconsistent or invisible",
+          mission: "Art",
+          consent: true,
+        } as const;
+        for (const digest of [first, other])
+          for (const r of diagnostic(input, digest)) await insert(sql, r);
+        const slot = transition([], system, {
+          org: agency,
+          op: "slot",
+          due: "2098-05-10T12:30",
+        })[0];
+        await insert(sql, slot);
+        const req = new Request("https://example.org/api/assessment");
+        await throttle(sql, req, 1);
+        await assert.rejects(throttle(sql, req, 1));
+        assert.equal(await reserve(sql, first, slot.id), slot.due);
+        assert.equal(await reserve(sql, first, slot.id), slot.due);
+        await assert.rejects(reserve(sql, other, slot.id));
+        throw end;
+      }),
+      (e) => e === end,
+    );
+  },
+);

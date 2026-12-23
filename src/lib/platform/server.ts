@@ -64,6 +64,27 @@ export async function update(sql: Tx, r: Row) {
     await sql`update zyreon.records set title=${r.title},body=${r.body},data=${sql.json(r.data)},state=${r.state},visibility=${r.visibility},amount=${r.amount},due=${r.due},revision=revision+1,updated_at=now() where id=${r.id} and organisation_id=${r.organisation_id} and revision=${r.revision - 1}`;
   check(result.count === 1, "This item changed. Refresh before trying again.");
 }
+export async function throttle(
+  sql: Tx,
+  req: Request,
+  maximum: number,
+  uid = "",
+) {
+  const subject = hash(
+    [
+      new URL(req.url).pathname,
+      uid ||
+        req.headers.get("x-vercel-forwarded-for") ||
+        req.headers.get("x-real-ip") ||
+        "local",
+    ].join("/"),
+  );
+  const [bucket] =
+    await sql`insert into zyreon.request_limits as prior(subject,minute,hits)
+ values(${subject},floor(extract(epoch from now())/60),1)
+ on conflict(subject) do update set minute=excluded.minute,hits=case when prior.minute=excluded.minute then prior.hits+1 else 1 end returning hits`;
+  check(bucket.hits <= maximum, "Please wait a minute and try again.");
+}
 const limits = new Map<string, { end: number; count: number }>();
 export function guard(req: Request, limit = 30, bytes = 900000) {
   const origin = req.headers.get("origin");

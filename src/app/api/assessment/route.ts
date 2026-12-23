@@ -7,6 +7,7 @@ import {
   hash,
   token,
   guard,
+  throttle,
   fail,
   insert,
 } from "@/lib/platform/server";
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     const rows = diagnostic(body, hash(key));
     if (databaseReady)
       await transaction(system, async (sql) => {
+        await throttle(sql, request, 8);
         for (const r of rows) await insert(sql, r);
       });
     let focus = {

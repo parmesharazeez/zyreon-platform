@@ -6,6 +6,7 @@ import {
   identity,
   list,
   guard,
+  throttle,
   insert,
   update,
   fail,
@@ -20,6 +21,19 @@ export async function POST(req: Request) {
     const actor = await identity();
     check(actor, "Sign in with a verified email.");
     const body = await req.json();
+    if (body?.op === "activate") {
+      const invoice = z.uuid().safeParse(body.id);
+      check(invoice.success);
+      await transaction(actor, async (sql) => {
+        const [r] =
+          await sql`select zyreon.activate_paid(${invoice.data}) as claimed`;
+        check(
+          r.claimed,
+          "This invoice cannot activate a workspace. Please request an invitation.",
+        );
+      });
+      return Response.json({ ok: true });
+    }
     if (body?.op === "redeem") {
       const key = z
         .string()
@@ -43,6 +57,7 @@ export async function POST(req: Request) {
     const a = parsed.data;
     const result = await transaction(actor, async (sql) => {
       await sql`select pg_advisory_xact_lock(hashtext(${a.org}))`;
+      await throttle(sql, req, 60, actor.uid);
       const rows = await list(sql, a.org);
       check(actor.admin || rows.length);
       if (a.kind === "organisations") check(actor.admin);

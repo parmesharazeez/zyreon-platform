@@ -108,6 +108,8 @@ export default function Workspace({
       "Jobs",
       "Audit log",
       "Templates",
+      "Calls",
+      "Privacy",
     ].includes(tab);
   useEffect(() => {
     const restore = () => {
@@ -175,6 +177,9 @@ export default function Workspace({
         if (data.invite) setLink(location.origin + data.invite);
         refresh(() => router.refresh());
       }
+      if (a.op === "activate") {
+        go("Onboarding", a.org);
+      }
       if (a.kind === "organisations") {
         select(a.org);
         go(lead ? "Proposals" : "Project", a.org);
@@ -222,6 +227,7 @@ export default function Workspace({
                 Agency: [
                   "Today",
                   "CRM",
+                  "Calls",
                   "Organisations",
                   "Review queue",
                   "Services",
@@ -244,6 +250,7 @@ export default function Workspace({
             "Messages",
             "Meetings",
             "Notifications",
+            ...(!admin ? ["Privacy"] : []),
           ],
           ...(billing
             ? {
@@ -257,7 +264,15 @@ export default function Workspace({
               }
             : {}),
           ...(admin
-            ? { Operations: ["Templates", "AI usage", "Jobs", "Audit log"] }
+            ? {
+                Operations: [
+                  "Templates",
+                  "AI usage",
+                  "Jobs",
+                  "Audit log",
+                  "Privacy",
+                ],
+              }
             : {}),
         };
   const empty = (message = "Nothing here yet.") => (
@@ -269,11 +284,62 @@ export default function Workspace({
         <span className="label">
           {r.kind.replaceAll("_", " ")} · {r.created_at.slice(0, 10)}
         </span>
-        <span className="signal">{r.state}</span>
+        <span className="signal">
+          {r.data.revokedUser ? "Revoked" : r.state}
+        </span>
       </div>
       <h3>{r.title}</h3>
       {r.body && <p className="copy">{r.body}</p>}
       {r.due && <p>{r.due.replace("T", " ")} IST</p>}
+      {r.kind === "meetings" && r.data.email && <p>{r.data.email}</p>}
+      {admin && r.kind === "meetings" && r.state === "available" && (
+        <button
+          className="btn btn--ghost"
+          onClick={() => send({ ...ref(r), op: "withdraw" })}
+        >
+          Withdraw time
+        </button>
+      )}
+      {admin &&
+        ((r.kind === "memberships" && !r.data.revokedUser) ||
+          (r.kind === "invitations" && r.state === "pending")) && (
+          <button
+            className="btn btn--ghost"
+            onClick={() => {
+              if (
+                confirm(
+                  "Revoke access for " +
+                    r.title +
+                    " in " +
+                    orgName(r.organisation_id) +
+                    "?",
+                )
+              )
+                send({ ...ref(r), op: "revoke" });
+            }}
+          >
+            Revoke access
+          </button>
+        )}
+      {admin && r.kind === "settings" && r.state === "requested" && (
+        <>
+          <p>
+            {r.data.email} · {orgName(r.organisation_id)}
+          </p>
+          <button
+            className="btn"
+            onClick={() => {
+              const body = prompt(
+                "Describe the completed action. This will only close the request.",
+              );
+              if (body) send({ ...ref(r), op: "resolve", body });
+            }}
+          >
+            Record resolution
+          </button>
+        </>
+      )}
+      {r.data.resolution && <p>{r.data.resolution}</p>}
       {r.data.source && (
         <a
           className="underline"
@@ -694,6 +760,156 @@ export default function Workspace({
           ))}
         </>
       );
+    if (tab === "Calls") {
+      const slots = all
+        .filter(
+          (r) =>
+            r.kind === "meetings" &&
+            r.organisation_id === agency &&
+            r.state !== "withdrawn",
+        )
+        .sort((a, b) => a.due.localeCompare(b.due));
+      return (
+        <>
+          <form
+            className="panel"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const due = String(new FormData(form).get("due"));
+              if (await send({ org: agency, op: "slot", due })) form.reset();
+            }}
+          >
+            <label>
+              Offer a 30-minute review · IST, on the hour or half hour
+              <input
+                type="datetime-local"
+                className="field"
+                name="due"
+                step="1800"
+                required
+              />
+            </label>
+            <button className="btn">Offer this time</button>
+          </form>
+          <h2>Booked reviews</h2>
+          {list(
+            slots.filter((r) => r.state === "booked"),
+            "No booked calls.",
+          )}
+          <h2>Available times</h2>
+          {list(
+            slots.filter((r) => r.state === "available"),
+            "Add a time to offer booking on private reports.",
+          )}
+        </>
+      );
+    }
+    if (tab === "Privacy") {
+      const policy = all.find(
+        (r) =>
+          r.kind === "settings" &&
+          r.title === "Lead retention" &&
+          r.organisation_id === agency,
+      );
+      const days = Number(policy?.data.days || 90);
+      const aged = all.filter(
+        (r) =>
+          r.kind === "leads" &&
+          new Date(today).getTime() - Date.parse(r.created_at) >
+            days * 86400000,
+      );
+      return admin ? (
+        <>
+          <h2>Requests</h2>
+          {list(
+            all.filter(
+              (r) =>
+                r.kind === "settings" &&
+                ["requested", "resolved"].includes(r.state),
+            ),
+            "No requests received.",
+          )}
+          <form
+            className="panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send({
+                op: "policy",
+                org: agency,
+                amount: Number(new FormData(e.currentTarget).get("days")),
+              });
+            }}
+          >
+            <label>
+              Review leads after this many days
+              <input
+                className="field"
+                name="days"
+                type="number"
+                min="1"
+                max="3650"
+                defaultValue={days}
+                required
+              />
+            </label>
+            <button className="btn">Save review period</button>
+          </form>
+          <p>
+            These records require manual review. Nothing is erased
+            automatically.
+          </p>
+          {list(aged, "No records due for review.")}
+        </>
+      ) : (
+        <>
+          <button
+            className="btn btn--ghost"
+            onClick={() =>
+              download("workspace.json", JSON.stringify(rows, null, 2))
+            }
+          >
+            Export accessible workspace data
+          </button>
+          <form
+            className="panel"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget,
+                d = new FormData(form);
+              if (
+                await send({
+                  org,
+                  op: "privacy",
+                  title: String(d.get("request")),
+                  body: String(d.get("notes")),
+                })
+              )
+                form.reset();
+            }}
+          >
+            <label>
+              Submit a request to Parmeshar
+              <select className="field" name="request">
+                {[
+                  "Access request",
+                  "Correction request",
+                  "Erasure request",
+                  "Withdraw consent",
+                ].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              What should we review?
+              <textarea className="field" name="notes" required />
+            </label>
+            <button className="btn">Submit for manual review</button>
+          </form>
+        </>
+      );
+    }
     if (tab === "CRM") return contacts();
     if (tab === "Review queue" || tab === "Approvals") {
       const items =
@@ -884,7 +1100,9 @@ export default function Workspace({
           {!find("invoices").length && empty("Accepted proposals appear here.")}
           {find("invoices").map((r) => (
             <article key={r.id}>
-              <span className="signal">{r.state}</span>
+              <span className="signal">
+                {r.data.revokedUser ? "Revoked" : r.state}
+              </span>
               <h3>{r.title}</h3>
               <p>
                 {money(r.amount!)} · {r.data.email}
@@ -912,6 +1130,16 @@ export default function Workspace({
                 ) : (
                   <p>Test checkout is awaiting configuration.</p>
                 ))}
+              {role === "buyer" &&
+                r.state === "paid" &&
+                r.data.email === user.email && (
+                  <button
+                    className="btn btn--accent"
+                    onClick={() => send({ ...ref(r), op: "activate" })}
+                  >
+                    Activate workspace
+                  </button>
+                )}
               {admin && r.state === "paid" && (
                 <button
                   className="btn btn--ghost"

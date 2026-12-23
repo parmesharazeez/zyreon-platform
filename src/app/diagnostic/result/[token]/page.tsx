@@ -1,4 +1,10 @@
-import { transaction, hash, databaseReady } from "@/lib/platform/server";
+import { Book } from "@/components/platform/Book";
+import {
+  transaction,
+  hash,
+  databaseReady,
+  system,
+} from "@/lib/platform/server";
 import { notFound } from "next/navigation";
 export const metadata = {
   robots: { index: false },
@@ -26,6 +32,11 @@ export default async function Result({
         </a>
       </section>
     );
+  const times = await transaction(
+    system,
+    (sql) =>
+      sql`select id,due,state from zyreon.records where kind='meetings' and visibility='admin' and ((state='available' and case when state='available' then (due||'+05:30')::timestamptz>now() else false end) or (state='booked' and data->>'lead'=${report.data.lead})) order by state desc,due limit 32`,
+  );
   return (
     <section className="wrap band">
       <p className="label">Growth diagnostic · Private for seven days</p>
@@ -49,12 +60,11 @@ export default async function Result({
       </p>
       <h2 className="mb-4">Your first move</h2>
       <p>{report.body}</p>
-      <a
-        className="btn btn--accent"
-        href="mailto:zyreonsupport@gmail.com?subject=Diagnostic%20review%20call"
-      >
-        Request a review call
-      </a>
+      <Book
+        token={token}
+        reserved={times.find((t) => t.state === "booked")?.due}
+        times={times.map((t) => ({ id: t.id, due: t.due }))}
+      />
     </section>
   );
 }
