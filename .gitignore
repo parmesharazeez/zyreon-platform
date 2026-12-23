@@ -43,3 +43,9 @@ next-env.d.ts
 /playwright-report
 /test-results
 /supabase/.temp/
+
+# Public Netlify site
+/showcase/.next/
+/showcase/out/
+/showcase/next-env.d.ts
+.netlify/

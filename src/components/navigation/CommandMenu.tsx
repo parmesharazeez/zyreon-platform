@@ -1,4 +1,5 @@
 "use client";
+import { workspaceLink } from "./destination";
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,10 +20,16 @@ const COMMAND_ITEMS = [
     group: "Agency",
     items: [
       {
-        label: "Client and admin login",
-        href: "/login",
+        label:
+          workspaceLink.href === "/demo"
+            ? "Client demo"
+            : "Client and admin login",
+        href: workspaceLink.href,
         icon: User,
-        description: "Open your workspace",
+        description:
+          workspaceLink.href === "/demo"
+            ? "Explore a fictional workspace"
+            : "Open your workspace",
       },
       {
         label: "Home",

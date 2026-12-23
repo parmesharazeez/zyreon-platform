@@ -1,4 +1,5 @@
 "use client";
+import { workspaceLink } from "./destination";
 import EmailLink from "@/components/ui/EmailLink";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { FOUNDER } from "@/data/zyreon";
 export default function Footer() {
-  const path = usePathname();
+  const path = usePathname().replace(/\/$/, "") || "/";
   if (
     ["/demo", "/admin", "/app", "/login", "/contact", "/diagnostic"].includes(
       path,
@@ -38,7 +39,7 @@ export default function Footer() {
           </div>
           <div>
             <Link href="/contact">Start a project</Link>
-            <Link href="/login">Client login</Link>
+            <Link href={workspaceLink.href}>{workspaceLink.label}</Link>
             <a href={FOUNDER.instagram}>
               Instagram <ArrowUpRight size={14} />
             </a>

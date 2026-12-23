@@ -41,7 +41,6 @@ import {
 import { mockDraft, prompts, version } from "@/lib/platform/prompts";
 import { evaluatePrompts } from "@/lib/platform/evaluations";
 import { customer } from "@/lib/platform/demo";
-import { Exit } from "./Access";
 import { Composer, Onboard, Send } from "./Forms";
 import { download, money, ref, Review } from "./Review";
 import { DraftTools, Explanation } from "./DraftTools";
@@ -55,6 +54,7 @@ type Props = {
   actor: Actor;
   demo?: boolean;
   initialClient?: boolean;
+  accountAction?: React.ReactNode;
   ai?: boolean;
   razorpay?: string;
   live?: Dispatch[];
@@ -80,6 +80,7 @@ export default function Workspace({
   actor,
   demo,
   initialClient = false,
+  accountAction,
   ai,
   razorpay,
   live = [],
@@ -1572,10 +1573,18 @@ export default function Workspace({
             <strong>{admin ? "Parmeshar" : user.email}</strong>
             <span>{admin ? "Founder workspace" : role + " workspace"}</span>
           </div>
-          {!demo && <Exit />}
+          {!demo && accountAction}
         </div>
       </header>
-      {demo && (
+      {demo && !actor.admin && (
+        <div className="demo-bar">
+          <span>Client demo · Fictional data · Reload to reset</span>
+          <Link className="btn" href="/contact">
+            Talk to Zyreon
+          </Link>
+        </div>
+      )}
+      {demo && actor.admin && (
         <div className="demo-bar">
           <span>Fictional demo · Reload to reset</span>
           {!asClient &&

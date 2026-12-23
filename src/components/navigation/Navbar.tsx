@@ -1,4 +1,5 @@
 "use client";
+import { workspaceLink } from "./destination";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -13,7 +14,7 @@ const pages = [
   ["Journal", "/insights"],
 ];
 export default function Navbar() {
-  const path = usePathname();
+  const path = usePathname().replace(/\/$/, "") || "/";
   const [open, toggle] = useState(false);
   const [command, setCommand] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -79,10 +80,10 @@ export default function Navbar() {
                 ))}
                 <Link
                   className="small-login"
-                  href="/login"
+                  href={workspaceLink.href}
                   onClick={() => toggle(false)}
                 >
-                  Client login
+                  {workspaceLink.label}
                 </Link>
               </nav>
             </>
@@ -92,8 +93,8 @@ export default function Navbar() {
               <Link href="/">Back to home</Link>
             ) : (
               <>
-                <Link className="wide-login" href="/login">
-                  Client login
+                <Link className="wide-login" href={workspaceLink.href}>
+                  {workspaceLink.label}
                 </Link>
                 <Link
                   href="/contact"

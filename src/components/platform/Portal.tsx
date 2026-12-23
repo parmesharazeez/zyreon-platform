@@ -48,6 +48,7 @@ export default async function Portal({ admin = false }: { admin?: boolean }) {
     );
   return (
     <Workspace
+      accountAction={<Exit />}
       actor={actor}
       initial={rows}
       live={actor.admin ? (["email", "webhook"] as const).filter(enabled) : []}

@@ -1,5 +1,11 @@
 # Parmeshar’s operating guide
 
+## Where website enquiries arrive
+
+The public [Netlify site](https://zyreon.netlify.app/) offers email contact. Check **zyreonsupport@gmail.com** for enquiries. A visitor must send the email in their mail app. Opening the draft, taking the one-question diagnostic or using the fictional demo creates no CRM record. The public site has no founder login or database connection.
+
+The separate protected platform has a different intake flow. A completed, saved diagnostic on that platform creates a lead. In the founder workspace, choose **Today → New leads → View enquiry** or search **CRM** for the brand or email address. Only use fictional data in the development environment.
+
 ## First login
 
 1. Open the [protected preview](https://zyreon-platform-git-codex-client-platform-parmeshar.vercel.app/login). Vercel may ask you to sign in to the team that owns the project. That gate is separate from the Zyreon account.

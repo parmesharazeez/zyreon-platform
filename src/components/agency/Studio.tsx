@@ -96,8 +96,9 @@ export function Start() {
         Where should you <em>start?</em>
       </h2>
       <p>
-        Tell us about your brand and get a recommendation in about three
-        minutes.
+        {process.env.NEXT_PUBLIC_SHOWCASE === "1"
+          ? "Choose your biggest challenge and get a practical first step."
+          : "Tell us about your brand and get a recommendation in about three minutes."}
       </p>
       <Link href="/diagnostic" className="btn">
         Start my diagnostic <ArrowRight size={18} />

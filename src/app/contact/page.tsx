@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Mail } from "lucide-react";
-import { FOUNDER } from "@/data/zyreon";
+import CopyAddress from "@/components/ui/CopyAddress";
 import EmailLink from "@/components/ui/EmailLink";
 import { intake } from "@/lib/platform/diagnostic";
 
@@ -48,31 +48,6 @@ const fields = [
   ["brand", "website", "mission", "timeline"],
   ["name", "email"],
 ] as const;
-
-function CopyAddress() {
-  const [status, setStatus] = useState<"ready" | "copied" | "manual">("ready");
-  return (
-    <span role="status">
-      {status === "manual" ? (
-        <span className="select-all">{FOUNDER.email}</span>
-      ) : (
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(FOUNDER.email);
-              setStatus("copied");
-            } catch {
-              setStatus("manual");
-            }
-          }}
-        >
-          {status === "copied" ? "Copied" : "Copy email"}
-        </button>
-      )}
-    </span>
-  );
-}
 
 export default function Contact() {
   const [answers, setAnswers] = useState(empty),
