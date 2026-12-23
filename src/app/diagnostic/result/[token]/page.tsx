@@ -60,6 +60,12 @@ export default async function Result({
       </p>
       <h2 className="mb-4">Your first move</h2>
       <p>{report.body}</p>
+      {report.data.founderNote && (
+        <div className="surface-card p-6 mt-6">
+          <p className="label">Reviewed by Parmeshar</p>
+          <p className="whitespace-pre-wrap">{report.data.founderNote}</p>
+        </div>
+      )}
       <Book
         token={token}
         reserved={times.find((t) => t.state === "booked")?.due}

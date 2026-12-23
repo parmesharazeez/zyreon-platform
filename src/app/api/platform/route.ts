@@ -78,7 +78,16 @@ export async function POST(req: Request) {
         check(actor.admin && invoice && a.revision === invoice.revision);
         opts.order = await order(invoice);
       }
-      if (a.op === "generate") {
+      if (a.op === "explain") {
+        const lead = rows.find((r) => r.id === a.id && r.kind === "leads");
+        check(actor.admin && lead && lead.data.bottleneck);
+        a.title = lead.data.primary || lead.data.bottleneck;
+        a.body = [lead.data.tip, lead.data.bottleneck, lead.data.stage]
+          .filter(Boolean)
+          .join(" ");
+        a.channel = undefined;
+      }
+      if (a.op === "generate" || a.op === "explain") {
         check(actor.admin);
         transition(rows, actor, a, { generated: "validation" });
         const generated = await generate(rows, a);
@@ -92,6 +101,15 @@ export async function POST(req: Request) {
         opts.mock = generated.run.data.model === "Mock";
       }
       const writes = transition(rows, actor, a, opts);
+      if (a.op === "release_explanation") {
+        check(actor.admin && a.id && a.body);
+        const updated =
+          await sql`update zyreon.records set data=jsonb_set(data,'{founderNote}',to_jsonb(${a.body}::text)),revision=revision+1,updated_at=now() where kind='diagnostic_reports' and data->>'lead'=${a.id} and (data->>'expires')::timestamptz>now() and deleted_at is null`;
+        check(
+          updated.count === 1,
+          "The private report is unavailable or expired.",
+        );
+      }
       // All effects run under the original actor’s row policies.
       if (!actor.admin) {
         const role = roleFor(rows, actor, a.org);

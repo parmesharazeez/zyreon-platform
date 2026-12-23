@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Actor, agency, check, Kind, roleFor, Row, row } from "./model";
+import { context } from "./prompts";
 import { kinds } from "./kinds";
 export const channels = [
   "LinkedIn",
@@ -41,6 +42,8 @@ export const action = z
       "slot",
       "withdraw",
       "revoke",
+      "explain",
+      "release_explanation",
       "privacy",
       "policy",
       "activate",
@@ -76,6 +79,10 @@ export const action = z
     amount: z.number().int().positive().max(1e11).optional(),
     tax: z.number().int().min(0).max(10000).optional(),
     channel: z.string().max(60).optional(),
+    reference: z.uuid().optional(),
+    task: z
+      .enum(["repurpose", "meeting", "research", "outreach", "planner"])
+      .optional(),
     file: z.string().max(700000).optional(),
     source: z
       .url({ protocol: /^https$/ })
@@ -217,7 +224,10 @@ export function transition(
           check(briefApproved, "Approve the brand brief before drafting.");
         if (k === "proposals")
           check(email && a.amount, "Enter a buyer and a positive price.");
+        if (a.task) context(rows, a);
         const data = {
+          task: a.task || "",
+          reference: a.reference || "",
           channel,
           email,
           tax: String(a.tax ?? 0),
@@ -229,7 +239,7 @@ export function transition(
               : "",
         };
         let text = internal.generated || body;
-        if (k === "reports") {
+        if (k === "reports" && a.task !== "meeting") {
           const sources = rows.filter((r) => r.kind === "metrics").slice(0, 8);
           if (sources.length)
             text +=
@@ -341,7 +351,22 @@ export function transition(
     );
     const t = target,
       isDraft = drafts.includes(t.kind);
-    if (op === "withdraw") {
+    if (op === "explain" || op === "release_explanation") {
+      check(admin && org === agency && t.kind === "leads" && t.data.bottleneck);
+      const text = op === "explain" ? internal.generated : body;
+      check(
+        text && text.length <= 6000,
+        "Review the explanation before sharing.",
+      );
+      change(t, {
+        data: {
+          ...t.data,
+          explanation: text,
+          explanationStatus: op === "explain" ? "Draft" : "Shared",
+          explanationMode: internal.mock || internal.demo ? "Mock" : "Reviewed",
+        },
+      });
+    } else if (op === "withdraw") {
       check(
         admin &&
           org === agency &&

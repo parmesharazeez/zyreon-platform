@@ -40,7 +40,7 @@ export function diagnostic(input: z.infer<typeof intake>, digest: string) {
   const lead = row(agency, "leads", answers.brand, {
     state: "New",
     visibility: "admin",
-    data: answers,
+    data: { ...answers, primary, tip: tips[primary] },
     body: answers.mission,
   });
   return [

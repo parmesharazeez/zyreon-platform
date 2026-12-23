@@ -48,7 +48,9 @@ export default async function Portal({ admin = false }: { admin?: boolean }) {
       initial={rows}
       ai={
         !!(
-          process.env.OPENAI_API_KEY &&
+          (process.env.AI_PROVIDER === "compatible"
+            ? process.env.AI_PROVIDER_KEY
+            : process.env.OPENAI_API_KEY) &&
           process.env.AI_MODEL &&
           Number(process.env.AI_CAP_MINOR) > 0
         )

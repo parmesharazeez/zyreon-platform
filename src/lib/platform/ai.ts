@@ -1,14 +1,28 @@
 import { z } from "zod";
 import { Action } from "./workflow";
 import { check, Row, row } from "./model";
-import { context, prompts, mockDraft, version } from "./prompts";
+import { context, prompts, mockDraft, version, taskFor } from "./prompts";
 export async function generate(rows: Row[], a: Action) {
-  const task = a.kind as keyof typeof prompts;
+  const task = taskFor(a);
   check(task && Object.hasOwn(prompts, task));
   const start = Date.now();
   const model =
     process.env["AI_MODEL_" + task.toUpperCase()] || process.env.AI_MODEL;
-  const key = process.env.OPENAI_API_KEY;
+  const provider = process.env.AI_PROVIDER || "openai";
+  const key =
+    provider === "compatible"
+      ? process.env.AI_PROVIDER_KEY
+      : process.env.OPENAI_API_KEY;
+  const endpoint =
+    provider === "compatible"
+      ? process.env.AI_RESPONSES_URL
+      : "https://api.openai.com/v1/responses";
+  check(
+    ["openai", "compatible"].includes(provider) &&
+      endpoint &&
+      new URL(endpoint).protocol === "https:",
+    "Configure a trusted HTTPS Responses endpoint.",
+  );
   const active = !!(key && model && Number(process.env.AI_CAP_MINOR) > 0);
   let cost = 0,
     tokens = 0;
@@ -20,6 +34,7 @@ export async function generate(rows: Row[], a: Action) {
         visibility: "admin",
         data: {
           version,
+          provider,
           model: active ? model! : "Mock",
           latency: String(Date.now() - start),
           tokens: String(tokens),
@@ -62,7 +77,8 @@ export async function generate(rows: Row[], a: Action) {
   );
   for (let i = 0; i < 2; i++) {
     try {
-      const res = await fetch("https://api.openai.com/v1/responses", {
+      const res = await fetch(endpoint, {
+        redirect: "error",
         method: "POST",
         signal: AbortSignal.timeout(18000),
         headers: {

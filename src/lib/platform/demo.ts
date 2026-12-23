@@ -38,12 +38,20 @@ export function seed() {
       data: { channel: "Instagram" },
     }),
     row(org, "tasks", "Select cover photographs", { due: tomorrow }),
-    row(org, "meetings", "Editorial review", { due: tomorrow + "T11:00" }),
+    row(org, "meetings", "Editorial review", {
+      body: "Decided to test a morning journal series. Select cover photographs before the next meeting.",
+      due: tomorrow + "T11:00",
+    }),
     row(agency, "leads", "Indigo Kite", {
       visibility: "admin",
       state: "New",
       body: "Clarify our offer before launch.",
-      data: { email: "hello@example.com" },
+      data: {
+        email: "hello@example.com",
+        primary: "Brand",
+        bottleneck: "People don’t immediately get what makes us different",
+        tip: "Test one promise with three prospects.",
+      },
     }),
     row(org, "invoices", "Editorial sprint", {
       state: "unpaid",

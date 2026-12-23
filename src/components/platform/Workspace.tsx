@@ -30,6 +30,7 @@ import { customer } from "@/lib/platform/demo";
 import { Exit } from "./Access";
 import { Composer, Onboard, Send } from "./Forms";
 import { download, money, ref, Review } from "./Review";
+import { DraftTools, Explanation } from "./DraftTools";
 import Calendar from "./Calendar";
 import "./workspace.css";
 
@@ -163,7 +164,10 @@ export default function Workspace({
         const writes = transition(sandbox, user, a, {
           demo: true,
           inviteHash: "demo",
-          generated: a.op === "generate" ? mockDraft(a, sandbox) : undefined,
+          generated:
+            a.op === "generate" || a.op === "explain"
+              ? mockDraft(a, sandbox)
+              : undefined,
         });
         setSandbox(merge(sandbox, writes));
       } else {
@@ -514,6 +518,7 @@ export default function Workspace({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            {r.data.bottleneck && <Explanation lead={r} ai={ai} send={send} />}
             <button
               className="btn"
               onClick={() => {
@@ -1047,6 +1052,10 @@ export default function Workspace({
         <>
           {tab === "Studio" && (
             <>
+              {admin &&
+                find("brand_profiles").some((v) => v.state === "approved") && (
+                  <DraftTools org={org} rows={rows} send={send} ai={ai} />
+                )}
               {compose("ideas", "Add an idea or monthly goal")}
               {find("ideas").map(article)}
             </>
@@ -1212,6 +1221,9 @@ export default function Workspace({
       return (
         <>
           {label && compose(kind, label, global ? agency : org)}
+          {tab === "Meetings" && admin && (
+            <DraftTools org={org} rows={rows} send={send} ai={ai} meeting />
+          )}
           {tab === "Settings" && (
             <>
               <p>
