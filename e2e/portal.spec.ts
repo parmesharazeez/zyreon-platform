@@ -68,3 +68,50 @@ test("diagnostic persists and returns a private report", async ({
     timeout: 18000,
   });
 });
+test("founder books availability, checks the outbox and drafts a monthly plan", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("Calls");
+  await page.locator("input[type=datetime-local]").fill("2099-01-01T14:30");
+  await click("Offer this time");
+  await expect(page.getByText("2099-01-01 14:30 IST")).toBeVisible();
+  await click("Withdraw time");
+  await expect(page.getByText("2099-01-01 14:30 IST")).toHaveCount(0);
+  await click("Outbox");
+  await click("Simulate delivery");
+  await expect(page.getByText(/Nothing left this demo/)).toBeVisible();
+  await click("Studio");
+  await page.getByText("Plan, research or repurpose").click();
+  const form = page.locator("form").filter({ hasText: "Draft type" });
+  await form.locator('[name="title"]').fill("May launch");
+  await form.locator("textarea").fill("Encourage morning journaling");
+  await form.getByText("Generate mock draft").click();
+  await click("Review queue");
+  await expect(page.getByText("May launch", { exact: true })).toBeVisible();
+  await click("View as client");
+  await click("Studio");
+  await expect(page.getByText("May launch", { exact: true })).toHaveCount(0);
+});
+test("mobile navigation, privacy request and founder resolution", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 810 });
+  await page.goto("/demo");
+  await page.getByText("View as client").click();
+  const nav = page.getByLabel("Workspace section");
+  await nav.selectOption({ label: "Privacy" });
+  await page.locator("textarea").fill("Correct the founder spelling.");
+  await page.getByText("Submit for manual review").click();
+  await page.getByText("View as founder").click();
+  await nav.selectOption({ label: "Privacy" });
+  await expect(page.getByText("Correct the founder spelling.")).toBeVisible();
+  page.on("dialog", (dialog) => dialog.accept("Reviewed in demo"));
+  await page.getByText("Record resolution").click();
+  await expect(page.getByText("Reviewed in demo")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

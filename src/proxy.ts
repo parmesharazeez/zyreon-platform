@@ -22,6 +22,7 @@ const publicRoutes = [
   "/diagnostic",
   "/demo",
   "/api/webhooks/razorpay",
+  "/api/webhooks/leads",
   "/app",
   "/admin",
   "/api/platform",

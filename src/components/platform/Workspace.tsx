@@ -31,6 +31,8 @@ import { Exit } from "./Access";
 import { Composer, Onboard, Send } from "./Forms";
 import { download, money, ref, Review } from "./Review";
 import { DraftTools, Explanation } from "./DraftTools";
+import { calendarFile, Dispatch } from "@/lib/platform/events";
+import { Outbox } from "./Dispatch";
 import Calendar from "./Calendar";
 import "./workspace.css";
 
@@ -40,6 +42,8 @@ type Props = {
   demo?: boolean;
   ai?: boolean;
   razorpay?: string;
+  live?: Dispatch[];
+  base?: string;
 };
 const names: Partial<Record<Kind, string>> = {
   content_items: "Studio",
@@ -61,6 +65,8 @@ export default function Workspace({
   demo,
   ai,
   razorpay,
+  live = [],
+  base = "",
 }: Props) {
   const router = useRouter();
   const [today] = useState(() =>
@@ -110,6 +116,7 @@ export default function Workspace({
       "Audit log",
       "Templates",
       "Calls",
+      "Outbox",
       "Privacy",
     ].includes(tab);
   useEffect(() => {
@@ -232,6 +239,7 @@ export default function Workspace({
                   "Today",
                   "CRM",
                   "Calls",
+                  "Outbox",
                   "Organisations",
                   "Review queue",
                   "Services",
@@ -295,6 +303,14 @@ export default function Workspace({
       <h3>{r.title}</h3>
       {r.body && <p className="copy">{r.body}</p>}
       {r.due && <p>{r.due.replace("T", " ")} IST</p>}
+      {r.kind === "meetings" && ["booked", "open"].includes(r.state) && (
+        <button
+          className="btn btn--ghost"
+          onClick={() => download("meeting.ics", calendarFile(r))}
+        >
+          Add to calendar
+        </button>
+      )}
       {r.kind === "meetings" && r.data.email && <p>{r.data.email}</p>}
       {admin && r.kind === "meetings" && r.state === "available" && (
         <button
@@ -764,6 +780,18 @@ export default function Workspace({
             </button>
           ))}
         </>
+      );
+    if (tab === "Outbox" && admin)
+      return (
+        <Outbox
+          demo={!!demo}
+          items={all}
+          live={live}
+          base={
+            base ||
+            (typeof window === "undefined" ? "" : window.location.origin)
+          }
+        />
       );
     if (tab === "Calls") {
       const slots = all

@@ -1,3 +1,4 @@
+import { enabled } from "@/lib/platform/delivery";
 import {
   identity,
   clerkReady,
@@ -46,6 +47,8 @@ export default async function Portal({ admin = false }: { admin?: boolean }) {
     <Workspace
       actor={actor}
       initial={rows}
+      live={actor.admin ? (["email", "webhook"] as const).filter(enabled) : []}
+      base={process.env.PORTAL_ORIGIN || ""}
       ai={
         !!(
           (process.env.AI_PROVIDER === "compatible"
