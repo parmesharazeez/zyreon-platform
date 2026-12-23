@@ -1,30 +1,91 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Command } from 'cmdk';
-import { Search, ArrowRight, Layers, FileText, Compass, User, ExternalLink } from 'lucide-react';
-import { FOUNDER } from '@/data/zyreon';
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Command } from "cmdk";
+import {
+  Search,
+  ArrowRight,
+  Layers,
+  FileText,
+  Compass,
+  User,
+  ExternalLink,
+} from "lucide-react";
+import { FOUNDER } from "@/data/zyreon";
 
 const COMMAND_ITEMS = [
   {
-    group: 'Agency',
+    group: "Agency",
     items: [
-      { label: 'Client and admin login', href: '/login', icon: User, description: 'Open your workspace' },
-      { label: 'Home', href: '/', icon: Compass, description: 'Zyreon Brand Marketing & Growth Agency' },
-      { label: 'Services', href: '/services', icon: Layers, description: 'Brand narrative, creative engines, and growth systems' },
-      { label: 'Selected Work', href: '/case-studies', icon: FileText, description: 'Transformations & documented engagements' },
-      { label: 'Brand Diagnostic', href: '/contact', icon: ArrowRight, description: 'Get a tailored growth & positioning audit' },
+      {
+        label: "Client and admin login",
+        href: "/login",
+        icon: User,
+        description: "Open your workspace",
+      },
+      {
+        label: "Home",
+        href: "/",
+        icon: Compass,
+        description: "Zyreon Brand Marketing & Growth Agency",
+      },
+      {
+        label: "Services",
+        href: "/services",
+        icon: Layers,
+        description: "Brand strategy, content and customer growth",
+      },
+      {
+        label: "Selected Work",
+        href: "/case-studies",
+        icon: FileText,
+        description: "Three example briefs and our approach",
+      },
+      {
+        label: "Brand Diagnostic",
+        href: "/contact",
+        icon: ArrowRight,
+        description: "Get a private recommendation",
+      },
     ],
   },
   {
-    group: 'Editorial & Founder',
+    group: "Editorial & Founder",
     items: [
-      { label: 'About Zyreon', href: '/about', icon: User, description: 'Our mission and founder Parmeshar' },
-      { label: 'Journal', href: '/insights', icon: FileText, description: 'Essays on brand, trust, and growth craft' },
-      { label: 'Parmeshar on LinkedIn', href: FOUNDER.linkedin, icon: ExternalLink, description: 'Connect directly with the founder', external: true },
-      { label: `Instagram (${FOUNDER.instagramHandle})`, href: FOUNDER.instagram, icon: ExternalLink, description: 'Follow Zyreon creative & brand updates', external: true },
-      { label: `Email (${FOUNDER.email})`, href: FOUNDER.gmailHref, icon: ExternalLink, description: 'Open a new message in Gmail', external: true },
+      {
+        label: "About Zyreon",
+        href: "/about",
+        icon: User,
+        description: "Our mission and founder Parmeshar",
+      },
+      {
+        label: "Journal",
+        href: "/insights",
+        icon: FileText,
+        description: "Essays on brand, trust, and growth craft",
+      },
+      {
+        label: "Parmeshar on LinkedIn",
+        href: FOUNDER.linkedin,
+        icon: ExternalLink,
+        description: "Connect directly with the founder",
+        external: true,
+      },
+      {
+        label: `Instagram (${FOUNDER.instagramHandle})`,
+        href: FOUNDER.instagram,
+        icon: ExternalLink,
+        description: "Follow Zyreon creative & brand updates",
+        external: true,
+      },
+      {
+        label: `Email (${FOUNDER.email})`,
+        href: FOUNDER.gmailHref,
+        icon: ExternalLink,
+        description: "Open a new message in Gmail",
+        external: true,
+      },
     ],
   },
 ];
@@ -37,18 +98,18 @@ export default function CommandMenu({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         onOpenChange(!isOpen);
       }
-      if (e.key === 'Escape') onOpenChange(false);
+      if (e.key === "Escape") onOpenChange(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onOpenChange]);
 
   if (!isOpen) return null;
@@ -60,7 +121,7 @@ export default function CommandMenu({
         className="absolute inset-0 bg-[rgba(18,18,16,0.36)] backdrop-blur-xs"
       />
 
-      <div className="relative w-full max-w-xl bg-[var(--paper)] border border-[var(--rule-strong)] shadow-2xl overflow-hidden rounded-[4px]">
+      <div className="relative w-full max-w-xl bg-[var(--paper)] border border-[var(--rule-strong)] shadow-2xl overflow-hidden rounded-[18px]">
         <Command>
           <div className="flex items-center px-4 py-3.5 border-b border-[var(--rule)]">
             <Search className="text-[var(--muted)] mr-3 shrink-0" size={18} />
@@ -91,15 +152,15 @@ export default function CommandMenu({
                     key={item.href}
                     value={`${item.label} ${item.description}`}
                     onSelect={() => {
-                      if ('external' in item && item.external) {
-                        window.open(item.href, '_blank', 'noopener,noreferrer');
+                      if ("external" in item && item.external) {
+                        window.open(item.href, "_blank", "noopener,noreferrer");
                       } else {
                         router.push(item.href);
                       }
                       onOpenChange(false);
-                      setQuery('');
+                      setQuery("");
                     }}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-[2px] text-[var(--ink)] aria-selected:bg-[var(--stone)] hover:bg-[var(--stone)] transition-colors cursor-pointer group"
+                    className="flex items-center justify-between px-3 py-2.5 rounded-[10px] text-[var(--ink)] aria-selected:bg-[var(--stone)] hover:bg-[var(--stone)] transition-colors cursor-pointer group"
                   >
                     <div className="flex items-center gap-3">
                       <div className="p-2 border border-[var(--rule)] bg-[var(--paper)] text-[var(--accent)]">
@@ -107,10 +168,15 @@ export default function CommandMenu({
                       </div>
                       <div>
                         <div className="text-sm font-medium">{item.label}</div>
-                        <div className="text-xs text-[var(--muted)]">{item.description}</div>
+                        <div className="text-xs text-[var(--muted)]">
+                          {item.description}
+                        </div>
                       </div>
                     </div>
-                    <ArrowRight size={14} className="text-[var(--muted)] group-hover:text-[var(--accent)] transition-colors" />
+                    <ArrowRight
+                      size={14}
+                      className="text-[var(--muted)] group-hover:text-[var(--accent)] transition-colors"
+                    />
                   </Command.Item>
                 ))}
               </Command.Group>

@@ -19,3 +19,7 @@ Deployment stays on codex/client-platform with Vercel team access. The public si
 - Test paid AI and payment adapters separately with approved credentials. Confirm reachable test webhooks, email domain and delivery permission. Live subscriptions, external refunds, Google sync, social publishing, WhatsApp and automated analytics remain outside this preview. Integration connection cards are simulations.
 - Add independent web research, semantic retrieval, model-quality evaluation, managed storage and scanning, background sync and model jobs, automatic reminders, production monitoring, broader accessibility testing and enforceable retention and erasure procedures. Current jobs simulate posts. Currency and scheduling remain INR and IST.
 - Confirm commercial hosting, legal and security reviews and production approval. See [integrations](integrations.md), [security](security.md) and [deployment](deployment.md).
+
+## Experience redesign
+
+The homepage and public pages now use shorter copy, service photography and example briefs. The diagnostic groups the existing fields into three steps. The founder and client views have separate navigation, an inbox with direct actions, search and an interactive agenda. The browser suite now has ten passing journeys. All 18 automated checks passed with a fresh in-memory PGlite database using the four migrations. Checked 13 routes and both role menus at 360, 768 and 1440 pixels. The operator and release gates above still apply.

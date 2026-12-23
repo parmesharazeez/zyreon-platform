@@ -138,6 +138,11 @@ export function Review({
           Comment {quote && "on “" + quote + "”"}
           <textarea
             className="field"
+            placeholder={
+              client && r.state === "client_review"
+                ? "Add a note here to request changes."
+                : "Write a comment…"
+            }
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={4000}
@@ -195,6 +200,7 @@ export function Review({
                   </button>
                   <button
                     className="btn btn--ghost"
+                    disabled={!note.trim()}
                     onClick={() =>
                       send({ ...target, op: "change", body: note })
                     }

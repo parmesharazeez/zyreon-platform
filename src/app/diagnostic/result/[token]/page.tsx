@@ -25,7 +25,7 @@ export default async function Result({
   );
   if (!report)
     return (
-      <section className="wrap band">
+      <section className="question report">
         <h1>This link is no longer available.</h1>
         <a href="/diagnostic" className="btn">
           Start again
@@ -38,17 +38,17 @@ export default async function Result({
       sql`select id,due,state from zyreon.records where kind='meetings' and visibility='admin' and ((state='available' and case when state='available' then (due||'+05:30')::timestamptz>now() else false end) or (state='booked' and data->>'lead'=${report.data.lead})) order by state desc,due limit 32`,
   );
   return (
-    <section className="wrap band">
-      <p className="label">Growth diagnostic · Private for seven days</p>
+    <section className="question report">
+      <p className="eyeline">Growth diagnostic · Private for seven days</p>
       <h1>
         Start with <span className="serif-em">{report.title}.</span>
       </h1>
       <p className="lead mt-6">You told us, “{report.data.reason}”.</p>
-      <div className="kpis my-8">
+      <div className="scores">
         {Object.entries(JSON.parse(report.data.scores)).map(
           ([label, value]) => (
-            <div className="kpi" key={label}>
-              <div className="kpi__n">{String(value)}/3</div>
+            <div className="score" key={label}>
+              <div className="score-num">{String(value)}/3</div>
               {label}
             </div>
           ),
@@ -58,11 +58,11 @@ export default async function Result({
         Priority scores reflect your answers. Your main constraint scores 3, a
         launch or scaling priority scores 2, and other areas score 1.
       </p>
-      <h2 className="mb-4">Your first move</h2>
+      <h2 className="my-5">Your first move</h2>
       <p>{report.body}</p>
       {report.data.founderNote && (
         <div className="surface-card p-6 mt-6">
-          <p className="label">Reviewed by Parmeshar</p>
+          <p className="eyeline">Reviewed by Parmeshar</p>
           <p className="whitespace-pre-wrap">{report.data.founderNote}</p>
         </div>
       )}

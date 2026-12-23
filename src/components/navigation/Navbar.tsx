@@ -1,106 +1,113 @@
-'use client';
+"use client";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import CommandMenu from "./CommandMenu";
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import CommandMenu from './CommandMenu';
-
-const NAV_LINKS = [
-  { name: 'Home', href: '/' },
-  { name: 'Services', href: '/services' },
-  { name: 'Work', href: '/case-studies' },
-  { name: 'About', href: '/about' },
-  { name: 'Journal', href: '/insights' },
-  { name: 'Log in', href: '/login' },
+const pages = [
+  ["Services", "/services"],
+  ["Work", "/case-studies"],
+  ["About", "/about"],
+  ["Journal", "/insights"],
 ];
-
 export default function Navbar() {
-  const pathname = usePathname();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
-
-  const isActive = (href: string) => {
-    if (href === '/') return pathname === '/';
-    if (href === '/services' && pathname.startsWith('/systems')) return true;
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
+  const path = usePathname();
+  const [open, toggle] = useState(false);
+  const [command, setCommand] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  if (["/demo", "/app", "/admin"].includes(path)) return null;
+  const compact =
+    ["/login", "/contact", "/diagnostic"].includes(path) ||
+    path.startsWith("/invite/") ||
+    path.startsWith("/diagnostic/");
   return (
     <>
-      <header className="nav">
-        <div className="wrap nav__inner">
-          <Link href="/" className="nav__mark" aria-label="Zyreon home">
-            <span className="nav__dot" aria-hidden="true" />
+      <header
+        className="mast"
+        onKeyDown={(e) => {
+          if (open && e.key === "Escape") {
+            toggle(false);
+            trigger.current?.focus();
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) toggle(false);
+        }}
+      >
+        <div className="frame mast-row">
+          <Link href="/" onClick={() => toggle(false)} aria-label="Zyreon home">
             <Image
               src="/assets/zyreon-wordmark.png"
-              alt="zyreon"
-              width={108}
-              height={22}
-              priority
-              className="h-[20px] w-auto select-none"
+              width={111}
+              height={23}
+              alt="Zyreon"
+              preload
             />
           </Link>
-
-          <button
-            type="button"
-            className="nav__toggle"
-            aria-expanded={isMobileMenuOpen}
-            aria-controls="nav-links"
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-          >
-            {isMobileMenuOpen ? 'Close' : 'Menu'}
-          </button>
-
-          <ul className={`nav__links ${isMobileMenuOpen ? 'is-open' : ''}`} id="nav-links">
-            {NAV_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="nav__link"
-                  aria-current={isActive(link.href) ? 'page' : undefined}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {link.name}
-                </Link>
-              </li>
-            ))}
-            <li className="nav__mobile-cta">
-              <Link
-                href="/contact"
-                className="btn btn--accent w-full"
-                onClick={() => setIsMobileMenuOpen(false)}
+          {!compact && (
+            <>
+              <button
+                ref={trigger}
+                className="menu-icon"
+                aria-controls="site-menu"
+                aria-expanded={open}
+                aria-label={open ? "Close menu" : "Open menu"}
+                onClick={() => toggle(!open)}
               >
-                Work with us
-              </Link>
-            </li>
-          </ul>
-
-          <div className="nav__actions">
-            <button
-              type="button"
-              onClick={() => setIsCommandMenuOpen(true)}
-              aria-label="Quick navigation"
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-[var(--rule-strong)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] transition hover:border-[var(--ink)] hover:text-[var(--ink)] cursor-pointer"
-            >
-              ⌘K
-            </button>
-            <Link href="/contact" className="btn nav__cta">
-              Work with us
-            </Link>
+                {open ? <X /> : <Menu />}
+              </button>
+              <nav
+                className={open ? "opened" : ""}
+                aria-label="Main"
+                id="site-menu"
+              >
+                {pages.map(([title, url]) => (
+                  <Link
+                    key={url}
+                    href={url}
+                    aria-current={
+                      path === url || path.startsWith(url + "/")
+                        ? "page"
+                        : undefined
+                    }
+                    onClick={() => toggle(false)}
+                  >
+                    {title}
+                  </Link>
+                ))}
+                <Link
+                  className="small-login"
+                  href="/login"
+                  onClick={() => toggle(false)}
+                >
+                  Client login
+                </Link>
+              </nav>
+            </>
+          )}
+          <div className="mast-end">
+            {compact ? (
+              <Link href="/">Back to home</Link>
+            ) : (
+              <>
+                <Link className="wide-login" href="/login">
+                  Client login
+                </Link>
+                <Link
+                  href="/contact"
+                  className="btn"
+                  onClick={() => toggle(false)}
+                >
+                  Let’s talk <ArrowUpRight size={16} />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
-
-      <CommandMenu isOpen={isCommandMenuOpen} onOpenChange={setIsCommandMenuOpen} />
+      <CommandMenu isOpen={command} onOpenChange={setCommand} />
     </>
   );
 }

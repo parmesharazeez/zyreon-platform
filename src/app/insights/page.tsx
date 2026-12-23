@@ -1,33 +1,32 @@
-import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
-import { INSIGHTS } from '@/data/zyreon';
+import { Heading } from "@/components/agency/Studio";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { INSIGHTS } from "@/data/zyreon";
 
 export const metadata = {
-  title: 'Journal — Brand, Trust & Growth | Zyreon',
+  title: "Journal — Brand, Trust & Growth | Zyreon",
   description:
-    'Essays on brand positioning, creative direction, founder-led storytelling, and building growth systems that transform lives.',
+    "Essays on brand positioning, creative direction, founder-led storytelling, and building growth systems that transform lives.",
 };
 
 export default function InsightsPage() {
   return (
     <>
-      <section className="page-head">
-        <div className="wrap">
-          <p className="label">Journal</p>
-          <h1>
-            Notes on brand, <span className="serif-em">trust</span>, and meaningful growth.
-          </h1>
-          <p className="lead">
-            Thinking on positioning, founder-led creative, and building marketing systems that genuinely serve people.
-          </p>
-        </div>
-      </section>
-
+      <Heading
+        label="Journal"
+        lead="Practical ideas on brand, storytelling and finding customers."
+      >
+        Notes from the <em>studio.</em>
+      </Heading>{" "}
       <section className="band band--tight band--seam">
         <div className="wrap">
           <div className="posts">
             {INSIGHTS.map((post) => (
-              <Link className="post" href={`/insights/${post.slug}`} key={post.slug}>
+              <Link
+                className="post"
+                href={`/insights/${post.slug}`}
+                key={post.slug}
+              >
                 <span className="post__date">{post.date}</span>
                 <div>
                   <h3>{post.title}</h3>

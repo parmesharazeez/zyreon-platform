@@ -40,89 +40,81 @@ export function Access({
     }
   }
   return (
-    <section className="wrap band">
-      <div className="grid gap-12 lg:grid-cols-[1.35fr_1fr] items-center">
-        <div>
-          <p className="label">Zyreon / Workspace</p>
-          <h1>
-            {denied ? (
-              "Access restricted."
-            ) : invite ? (
-              <>
-                Join your <span className="serif-em">team.</span>
-              </>
+    <section className="signpage">
+      <div className="signbox">
+        <Link className="eyeline" href="/">
+          Zyreon
+        </Link>
+        <h1>
+          {denied
+            ? "Access restricted"
+            : invite
+              ? "Join your team"
+              : signed
+                ? "You’re signed in"
+                : "Welcome back"}
+        </h1>
+        <p>
+          {denied
+            ? "Only the founder can access this page. Open your own workspace below."
+            : invite
+              ? "Use the email address on your invitation."
+              : signed
+                ? "Continue to your workspace to review the latest updates."
+                : "Sign in to review work, share feedback and track your project."}
+        </p>
+        {!configured ? (
+          <p>Sign-in is unavailable in this environment.</p>
+        ) : signed ? (
+          <>
+            {invite ? (
+              <button className="btn w-full" onClick={redeem}>
+                Accept invitation
+              </button>
             ) : (
-              <>
-                Your growth work,
-                <br />
-                <span className="serif-em">in one place.</span>
-              </>
+              <Link className="btn w-full" href="/app">
+                Open workspace <ArrowUpRight size={16} />
+              </Link>
             )}
-          </h1>
-          <p className="lead mt-6">
-            {denied
-              ? "This area is reserved for the founder. Open your assigned client workspace below."
-              : "Review the next draft, follow your project and see what changed this month."}
+            <div className="mt-4 small">
+              <Exit />
+            </div>
+          </>
+        ) : (
+          <>
+            <SignInButton
+              mode="modal"
+              forceRedirectUrl={next}
+              signUpForceRedirectUrl={next}
+            >
+              <button className="btn w-full">
+                Sign in <ArrowUpRight size={16} />
+              </button>
+            </SignInButton>
+            <SignUpButton
+              mode="modal"
+              forceRedirectUrl={next}
+              signInForceRedirectUrl={next}
+            >
+              <button className="btn btn--ghost mt-3 w-full">
+                Create an account
+              </button>
+            </SignUpButton>
+          </>
+        )}
+        <p role="status" className="small mt-3">
+          {status}
+        </p>
+        {!signed && (
+          <p className="signhelp">
+            First visit? Create an account with the email on your invitation or
+            your founder email.
           </p>
-        </div>
-        <div className="surface-stone p-7 sm:p-10">
-          <p className="label">
-            {invite ? "Private invitation" : "Client & founder access"}
-          </p>
-          {!configured ? (
-            <p>Sign-in is unavailable in this environment.</p>
-          ) : signed ? (
-            <>
-              <h2 className="mb-5 text-3xl">You’re signed in.</h2>
-              {invite ? (
-                <button className="btn btn--accent" onClick={redeem}>
-                  Accept invitation
-                </button>
-              ) : (
-                <Link className="btn btn--accent" href="/app">
-                  Open workspace <ArrowUpRight size={16} />
-                </Link>
-              )}
-              <div className="mt-4 small">
-                <Exit />
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="mb-4 text-3xl">Welcome back.</h2>
-              <p className="small muted">
-                Use the email on your invitation or founder account. First time
-                here? Create an account and verify that address.
-              </p>
-              <SignInButton
-                mode="modal"
-                forceRedirectUrl={next}
-                signUpForceRedirectUrl={next}
-              >
-                <button className="btn btn--accent w-full">
-                  Sign in <ArrowUpRight size={16} />
-                </button>
-              </SignInButton>
-              <SignUpButton
-                mode="modal"
-                forceRedirectUrl={next}
-                signInForceRedirectUrl={next}
-              >
-                <button className="btn btn--ghost mt-3 w-full">
-                  Create an account
-                </button>
-              </SignUpButton>
-            </>
-          )}
-          <p role="status" className="small mt-3">
-            {status}
-          </p>
-        </div>
+        )}
+        <Link href="/demo?view=client" className="textlink">
+          Explore a fictional workspace <ArrowUpRight size={15} />
+        </Link>
       </div>
-      <div className="rule" style={{ marginBlock: "48px 24px" }} />
-      <Link href="/demo" className="link-arrow">
-        Explore a fictional workspace <ArrowUpRight size={15} />
-      </Link>
     </section>
   );
 }

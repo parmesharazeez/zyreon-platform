@@ -8,6 +8,15 @@
 4. If you see **Waiting for an invitation**, check the signed-in address, sign out and choose the correct Google account. Avoid using the support address for the founder role. For a forgotten password use Clerk’s recovery flow. A member cannot promote themselves.
 5. After confirming the correct user in the Clerk dashboard, pin the immutable Clerk user ID in ZYREON_ADMIN_ID in that environment and redeploy. This value takes precedence over email. Enable MFA in Clerk and Vercel. Development accounts do not carry over to a separate production instance.
 
+## Where to find things
+
+The [client demo](https://zyreon-platform-git-codex-client-platform-parmeshar.vercel.app/demo?view=client) starts on Overview. The [founder demo](https://zyreon-platform-git-codex-client-platform-parmeshar.vercel.app/demo) starts on Today. Both reset on reload.
+
+- Click an inbox row to open the relevant work. The card at the top opens pending reviews. Only filters with matching records appear.
+- On desktop, use **Find a section** or press Cmd/Ctrl K. Press Enter to open the first result. On mobile, use **Workspace section**.
+- Look under **Resources** for meetings and the pipeline, **Account** for billing and the team, and **Operations** for the founder’s outbox, services, templates and jobs.
+- In Calendar, choose a day to see its schedule and select an entry to open it. Use **Show all** to remove the date filter or **List** to see every date.
+
 ## Rehearse in two minutes
 
 Open [the demo](https://zyreon-platform-git-codex-client-platform-parmeshar.vercel.app/demo). All names and data there are fictional. Choose **Review queue**, read the post and click **Share for approval**. Use **View as client**, then **Approvals**. Highlight text, leave a comment and approve or request a rewrite. In **Billing**, simulate payment. Switch back, open **Studio** and choose an IST time for an approved post. **Jobs** can run the mock publication once it is due. Reload to reset. Demo actions cannot change server records.

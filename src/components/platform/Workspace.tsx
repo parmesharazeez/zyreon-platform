@@ -1,5 +1,5 @@
 "use client";
-import { useState, Fragment, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -7,6 +7,17 @@ import {
   ChevronRight,
   Plus,
   ArrowRight,
+} from "lucide-react";
+import { Sections } from "./Sections";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  FileCheck2,
+  ReceiptText,
+  UserRound,
+  CalendarClock,
+  ClipboardCheck,
+  AlertCircle,
 } from "lucide-react";
 import Papa from "papaparse";
 import {
@@ -42,6 +53,7 @@ type Props = {
   initial: Row[];
   actor: Actor;
   demo?: boolean;
+  initialClient?: boolean;
   ai?: boolean;
   razorpay?: string;
   live?: Dispatch[];
@@ -66,6 +78,7 @@ export default function Workspace({
   initial,
   actor,
   demo,
+  initialClient = false,
   ai,
   razorpay,
   live = [],
@@ -76,7 +89,7 @@ export default function Workspace({
     new Date(Date.now() + 19800000).toISOString().slice(0, 10),
   );
   const [sandbox, setSandbox] = useState(initial),
-    [asClient, setAsClient] = useState(false);
+    [asClient, setAsClient] = useState(initialClient);
   const [buyer, setBuyer] = useState<Actor>();
   const user = demo && asClient ? buyer || customer : actor;
   const all = demo ? visible(sandbox, user) : initial;
@@ -115,6 +128,15 @@ export default function Workspace({
     [service, setService] = useState<Row>();
   const [query, search] = useState("");
   const [scope, setScope] = useState("");
+  const [pinned, pin] = useState("");
+  const [headingDay] = useState(() =>
+    new Date(today + "T12:00:00+05:30").toLocaleDateString("en-GB", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: "Asia/Kolkata",
+    }),
+  );
   const [checks, setChecks] = useState<ReturnType<typeof evaluatePrompts>>([]);
   const global =
     admin &&
@@ -136,6 +158,7 @@ export default function Workspace({
     const restore = () => {
       const pair = window.history.state?.workspace;
       if (pair && pair.uid === user.uid) {
+        pin("");
         setTab(pair.tab);
         select(pair.org);
         say("");
@@ -147,7 +170,8 @@ export default function Workspace({
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, [user.uid]);
-  const go = (to: string, id?: string) => {
+  const go = (to: string, id?: string, focusId = "") => {
+    pin(focusId);
     if (!demo) {
       if (!history.state?.workspace)
         history.replaceState(
@@ -204,6 +228,7 @@ export default function Workspace({
         if (data.invite) setLink(location.origin + data.invite);
         refresh(() => router.refresh());
       }
+
       if (a.op === "accept") go("Billing", a.org);
       if (a.kind === "proposals") setLead(undefined);
       if (a.op === "activate") {
@@ -222,7 +247,15 @@ export default function Workspace({
             ? "Shared for approval."
             : a.op === "generate" && !ai
               ? "Mock draft saved. Review the text before sharing."
-              : "Saved.",
+              : a.op === "approve"
+                ? "Version approved."
+                : a.op === "change"
+                  ? "Your feedback was sent to the team."
+                  : a.op === "comment"
+                    ? "Comment added."
+                    : a.op === "add" && a.title === "Onboarding"
+                      ? "Answers saved. Add reference files or review your project."
+                      : "Saved.",
       );
       return true;
     } catch (e) {
@@ -255,32 +288,32 @@ export default function Workspace({
             ? {
                 Agency: [
                   "Today",
-                  "CRM",
-                  "Calls",
-                  "Outbox",
-                  "Organisations",
                   "Review queue",
-                  "Services",
+                  "CRM",
+                  "Organisations",
+                  "Calls",
                 ],
+                "Client work": ["Project", "Studio", "Calendar", "Messages"],
               }
-            : { Workspace: ["Home"] }),
-          Delivery: [
-            "Onboarding",
-            "Brand hub",
-            "Project",
-            "Studio",
-            "Calendar",
-            "Ask workspace",
-            "Approvals",
-            "Reports",
-          ],
-          Relationships: [
-            "Pipeline",
-            "Files",
-            "Messages",
+            : {
+                Workspace: [
+                  "Home",
+                  "Approvals",
+                  "Project",
+                  "Studio",
+                  "Calendar",
+                  "Messages",
+                ],
+                "My project": ["Onboarding", "Brand hub", "Files", "Reports"],
+              }),
+          Resources: [
+            ...(admin
+              ? ["Onboarding", "Brand hub", "Approvals", "Files", "Reports"]
+              : []),
             "Meetings",
+            "Pipeline",
+            "Ask workspace",
             "Notifications",
-            ...(!admin ? ["Privacy"] : []),
           ],
           ...(billing
             ? {
@@ -290,12 +323,15 @@ export default function Workspace({
                   "Team",
                   "Integrations",
                   "Settings",
+                  ...(!admin ? ["Privacy"] : []),
                 ],
               }
-            : {}),
+            : { "My account": ["Privacy"] }),
           ...(admin
             ? {
                 Operations: [
+                  "Outbox",
+                  "Services",
                   "Templates",
                   "AI usage",
                   "Jobs",
@@ -497,9 +533,33 @@ export default function Workspace({
       : ([["Open tasks", tasks]] as [string, Row[]][])),
     ...(billing ? ([["Unpaid", unpaid]] as [string, Row[]][]) : []),
   ];
-  const focus = stats.find(([label]) => scope === label)?.[1] || [
-    ...new Set(stats.flatMap(([, items]) => items)),
-  ];
+  const inbox = [...new Set(stats.flatMap(([, items]) => items))];
+  const focus =
+    stats.find(([label, items]) => scope === label && items.length)?.[1] ||
+    inbox;
+  const firstVisit =
+    !admin &&
+    !find("activities").some((r) => r.title === "Onboarding") &&
+    !find("brand_profiles").length;
+  const actionFor = (r: Row) => {
+    if (needsReview.includes(r))
+      return [
+        admin
+          ? "Review queue"
+          : staff
+            ? names[r.kind] || "Studio"
+            : "Approvals",
+        admin || staff ? "Review draft" : "Give feedback",
+        FileCheck2,
+      ] as const;
+    if (r.kind === "invoices")
+      return ["Billing", "View invoice", ReceiptText] as const;
+    if (followups.includes(r))
+      return [names[r.kind] || "Pipeline", "Follow up", CalendarClock] as const;
+    if (r.kind === "leads") return ["CRM", "View enquiry", UserRound] as const;
+    if (r.kind === "jobs") return ["Jobs", "Check issue", AlertCircle] as const;
+    return ["Project", "View task", ClipboardCheck] as const;
+  };
   const kindForTab: Record<string, Kind> = {
     "Brand hub": "brand_profiles",
     Studio: "content_items",
@@ -517,10 +577,16 @@ export default function Workspace({
     "AI usage": ["ai_runs", ""],
     Settings: ["settings", "Record a preference"],
   };
+  const prioritise = (list: Row[]) =>
+    pinned
+      ? [...list].sort(
+          (a, b) => Number(b.id === pinned) - Number(a.id === pinned),
+        )
+      : list;
   function contacts() {
     const crm = tab === "CRM";
-    const contacts = (
-      crm ? all.filter((r) => r.kind === "leads") : find("contacts")
+    const contacts = prioritise(
+      crm ? all.filter((r) => r.kind === "leads") : find("contacts"),
     ).filter((r) =>
       (r.title + r.data.email).toLowerCase().includes(query.toLowerCase()),
     );
@@ -719,7 +785,7 @@ export default function Workspace({
                     </td>
                     <td>{r.state}</td>
                     <td>
-                      <details>
+                      <details open={pinned === r.id || undefined}>
                         <summary>{r.due || "View details"}</summary>
                         {card(r)}
                       </details>
@@ -739,52 +805,111 @@ export default function Workspace({
     if (tab === "Today" || tab === "Home")
       return (
         <>
-          <div className="line">
-            <p className="muted mb-0">
-              {admin
-                ? "Your agency at a glance."
-                : orgName(org) + " · " + (project?.state || "Getting started")}
-            </p>
-            <button
-              className="btn btn--accent"
-              onClick={() => go(admin ? "Organisations" : "Onboarding")}
-            >
-              {admin ? "Add organisation" : "Open onboarding"}{" "}
-              <Plus size={15} />
-            </button>
+          <div className="agenda">
+            <div className="agenda-copy">
+              <span>{admin ? "All organisations" : orgName(org)}</span>
+              <h2>
+                {firstVisit
+                  ? "Let’s get started"
+                  : needsReview.length
+                    ? needsReview.length === 1
+                      ? "One item to review"
+                      : needsReview.length + " items to review"
+                    : inbox.length
+                      ? "Your next steps"
+                      : admin && !orgs.length
+                        ? "Set up your first project"
+                        : "You’re all caught up"}
+              </h2>
+              {firstVisit ? (
+                <button className="btn" onClick={() => go("Onboarding")}>
+                  Start onboarding <ArrowRight size={15} />
+                </button>
+              ) : needsReview.length ? (
+                <button
+                  className="btn"
+                  onClick={() =>
+                    go(
+                      actionFor(needsReview[0])[0],
+                      needsReview[0].organisation_id,
+                      needsReview[0].id,
+                    )
+                  }
+                >
+                  {admin
+                    ? "Open review queue"
+                    : staff
+                      ? "Review draft"
+                      : "Review now"}{" "}
+                  <ArrowRight size={15} />
+                </button>
+              ) : admin ? (
+                <button className="btn" onClick={() => go("Organisations")}>
+                  Add organisation <Plus size={15} />
+                </button>
+              ) : (
+                <button className="btn" onClick={() => go("Project")}>
+                  View project <ArrowRight size={15} />
+                </button>
+              )}
+            </div>
           </div>
-          <div className="stats">
-            {stats.map(([name, items]) => (
-              <button
-                key={name}
-                aria-pressed={scope === name}
-                onClick={() => setScope(scope === name ? "" : name)}
-              >
-                <strong>{items.length}</strong>
-                {name}
+          <div className="agenda-row">
+            <h2>{admin ? "Inbox" : "To do"}</h2>
+            {admin && needsReview.length > 0 && (
+              <button className="textlink" onClick={() => go("Organisations")}>
+                <Plus size={15} />
+                Add organisation
               </button>
-            ))}
+            )}
           </div>
-          <h2>{scope || "Needs your attention"}</h2>
-          {!focus.length && empty("You’re all caught up.")}
-          {focus.map((r) => (
-            <button
-              key={r.id}
-              className="item"
-              onClick={() => go(names[r.kind] || "Project", r.organisation_id)}
-            >
-              <span>
-                <span className="label block">
-                  {orgName(r.organisation_id)} / {r.kind.replaceAll("_", " ")}
+          {!!inbox.length && (
+            <div className="filters">
+              <button
+                aria-pressed={focus === inbox}
+                onClick={() => setScope("")}
+              >
+                All <span>{inbox.length}</span>
+              </button>
+              {stats
+                .filter(([, v]) => v.length)
+                .map(([name, items]) => (
+                  <button
+                    key={name}
+                    aria-pressed={scope === name}
+                    onClick={() => setScope(scope === name ? "" : name)}
+                  >
+                    {name}
+                    <span>{items.length}</span>
+                  </button>
+                ))}
+            </div>
+          )}
+          {!focus.length &&
+            empty("No pending actions. New requests will appear here.")}
+          {focus.map((r) => {
+            const [destination, action, Icon] = actionFor(r);
+            return (
+              <button
+                key={r.id}
+                className="item request"
+                onClick={() => go(destination, r.organisation_id, r.id)}
+              >
+                <span className="task-icon">
+                  <Icon size={19} />
                 </span>
-                {r.title}
-                {r.due && (
-                  <span className="muted"> · {r.due.slice(0, 10)}</span>
-                )}
-              </span>
-              <ChevronRight size={18} />
-            </button>
-          ))}
+                <span className="request-info">
+                  <strong>{r.title}</strong>
+                  <span>
+                    {orgName(r.organisation_id)} · {names[r.kind] || "Project"}
+                    {r.due && " · " + r.due.slice(0, 10)}
+                  </span>
+                </span>
+                <span className="request-action">{action}</span>
+                <ChevronRight size={17} />
+              </button>
+            );
+          })}
           {!admin && (
             <div className="twos">
               <div>
@@ -1002,9 +1127,9 @@ export default function Workspace({
               (r) => drafts.includes(r.kind) && r.state === "client_review",
             );
       return items.length
-        ? items.map((r) => (
+        ? prioritise(items).map((r) => (
             <section key={r.id}>
-              <p className="label">{orgName(r.organisation_id)}</p>
+              {admin && <p className="label">{orgName(r.organisation_id)}</p>}
               {review(r)}
             </section>
           ))
@@ -1098,7 +1223,7 @@ export default function Workspace({
                     <p className="copy">{r.body}</p>
                     <button
                       className="underline"
-                      onClick={() => go(names[r.kind] || "Studio")}
+                      onClick={() => go(names[r.kind] || "Studio", org, r.id)}
                     >
                       {r.title} · v{r.revision} · {r.created_at.slice(0, 10)} ↗
                     </button>
@@ -1111,7 +1236,23 @@ export default function Workspace({
     if (tab === "Onboarding")
       return (
         <>
-          <Onboard org={org} send={send} />
+          {find("activities").some((r) => r.title === "Onboarding") ? (
+            <>
+              <p>
+                Your onboarding answers are saved. Add any useful files or open
+                your project to see what’s next.
+              </p>
+              <button className="btn" onClick={() => go("Project")}>
+                View project <ArrowRight size={16} />
+              </button>
+              <details className="panel">
+                <summary>Submit updated answers</summary>
+                <Onboard org={org} send={send} />
+              </details>
+            </>
+          ) : (
+            <Onboard org={org} send={send} />
+          )}
           <button className="underline" onClick={() => go("Files")}>
             Add reference files
           </button>
@@ -1143,14 +1284,21 @@ export default function Workspace({
           )}
           {compose("milestones", "Add milestone")}
           {compose("tasks", "Add task")}
-          {list([...find("milestones"), ...find("tasks")])}
+          {list(prioritise([...find("milestones"), ...find("tasks")]))}
         </>
       );
     if (tab === "Calendar")
-      return <Calendar rows={rows} send={send} admin={admin} />;
+      return (
+        <Calendar
+          rows={rows}
+          send={send}
+          admin={admin}
+          open={(r) => go(names[r.kind] || "Project", r.organisation_id, r.id)}
+        />
+      );
     if (kindForTab[tab]) {
       const kind = kindForTab[tab],
-        items = find(kind);
+        items = prioritise(find(kind));
       return (
         <>
           {tab === "Studio" && (
@@ -1216,7 +1364,7 @@ export default function Workspace({
               onboarding.
             </p>
           )}
-          {find("invoices").map((r) => (
+          {prioritise(find("invoices")).map((r) => (
             <article key={r.id}>
               <span className="signal">
                 {r.data.revokedUser ? "Revoked" : r.state}
@@ -1326,7 +1474,9 @@ export default function Workspace({
       );
     if (records[tab]) {
       const [kind, label] = records[tab];
-      const items = global ? all.filter((r) => r.kind === kind) : find(kind);
+      const items = prioritise(
+        global ? all.filter((r) => r.kind === kind) : find(kind),
+      );
       return (
         <>
           {label && compose(kind, label, global ? agency : org)}
@@ -1382,9 +1532,54 @@ export default function Workspace({
   }
   return (
     <section className="wrap desk">
+      <header className="deskbar">
+        <Link aria-label="Zyreon home" href="/">
+          <Image
+            src="/assets/zyreon-wordmark.png"
+            alt="Zyreon"
+            width={96}
+            height={20}
+          />
+        </Link>
+        <div className="org-switch">
+          {" "}
+          {options.length > 0 && (
+            <select
+              aria-label="Organisation"
+              value={org}
+              onChange={(e) => {
+                setLead(undefined);
+                setService(undefined);
+                go(
+                  roleFor(all, user, e.target.value) === "buyer"
+                    ? "Proposals"
+                    : "Project",
+                  e.target.value,
+                );
+              }}
+            >
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.title}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div className="desk-user">
+          <span className="avatar">
+            {admin ? "P" : user.email[0].toUpperCase()}
+          </span>
+          <div>
+            <strong>{admin ? "Parmeshar" : user.email}</strong>
+            <span>{admin ? "Founder workspace" : role + " workspace"}</span>
+          </div>
+          {!demo && <Exit />}
+        </div>
+      </header>
       {demo && (
-        <div className="panel line">
-          <span>Fictional demo · Changes reset on reload.</span>
+        <div className="demo-bar">
+          <span>Fictional demo · Reload to reset</span>
           {!asClient &&
             Array.from(
               new Set(
@@ -1420,39 +1615,6 @@ export default function Workspace({
           </button>
         </div>
       )}
-      <header>
-        <div>
-          <p className="label">
-            {admin ? "Founder workspace" : role + " workspace"}
-          </p>
-          <strong>{admin ? "Parmeshar" : user.email}</strong>
-        </div>
-        <div className="actions">
-          {options.length > 0 && (
-            <select
-              aria-label="Organisation"
-              value={org}
-              onChange={(e) => {
-                setLead(undefined);
-                setService(undefined);
-                go(
-                  roleFor(all, user, e.target.value) === "buyer"
-                    ? "Proposals"
-                    : "Project",
-                  e.target.value,
-                );
-              }}
-            >
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title}
-                </option>
-              ))}
-            </select>
-          )}
-          {!demo && <Exit />}
-        </div>
-      </header>
       {(saving || pending || notice || link) && (
         <div className="notice" role="status">
           {saving || pending ? "Saving…" : notice}
@@ -1468,58 +1630,28 @@ export default function Workspace({
         </div>
       )}
       <div className="layout">
-        <aside className="sidebar">
-          <label className="mobile-sections">
-            Workspace section
-            <select
-              className="field"
-              value={tab}
-              onChange={(e) => go(e.target.value)}
-            >
-              {Object.entries(groups).map(([name, tabs]) => (
-                <optgroup key={name} label={name}>
-                  {tabs.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <nav aria-label="Workspace">
-            {Object.entries(groups).map(([g, links]) => (
-              <Fragment key={g}>
-                <p className="label">{g}</p>
-                {links.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => go(t)}
-                    aria-current={tab === t ? "page" : undefined}
-                  >
-                    {t}
-                    {tab === t && <ArrowRight className="ml-auto" size={14} />}
-                  </button>
-                ))}
-              </Fragment>
-            ))}
-          </nav>
-        </aside>
+        <Sections
+          key={user.uid}
+          groups={groups}
+          go={go}
+          tab={tab}
+          count={needsReview.length}
+        />
         <fieldset
           disabled={saving || pending}
           className="min-w-0"
           key={org + tab + role}
         >
-          <p className="label">
-            {global ? "Zyreon · All organisations" : orgName(org)} / {today}
-          </p>
-          <h1>
-            {tab === "Home" ? (
-              <>
-                Your <span className="serif-em">workspace.</span>
-              </>
-            ) : (
-              tab + "."
-            )}
-          </h1>
+          <div className="title-row">
+            <h1>{tab === "Home" ? "Overview" : tab}</h1>
+            <span>
+              {tab === "Home" || tab === "Today"
+                ? headingDay
+                : global
+                  ? "All organisations"
+                  : orgName(org)}
+            </span>
+          </div>
           {content()}
         </fieldset>
       </div>

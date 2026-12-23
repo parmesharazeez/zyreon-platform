@@ -5,14 +5,17 @@ import { useState } from "react";
 export default function Calendar({
   rows,
   admin,
+  open,
   send,
 }: {
   rows: Row[];
   admin: boolean;
+  open: (r: Row) => void;
   send: Send;
 }) {
   const [view, setView] = useState("Month"),
     [offset, setOffset] = useState(0);
+  const [chosen, choose] = useState("");
   const items = rows
     .filter(
       (r) =>
@@ -41,14 +44,44 @@ export default function Calendar({
           Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
         ).getUTCDate() + lead
       : 7;
+  const keyFor = (date: Date) => date.toISOString().slice(0, 10);
+  const dates = Array.from(
+    { length },
+    (_, i) => new Date(first.getTime() + (i - lead) * 86400000),
+  );
+  const upcoming = items.filter(
+    (r) =>
+      view === "List" ||
+      (chosen
+        ? r.due.startsWith(chosen)
+        : r.due.slice(0, 10) >= keyFor(first) &&
+          r.due.slice(0, 10) <= keyFor(dates[length - 1])),
+  );
+  const format = (date: Date, year = false) =>
+    date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: year ? "numeric" : undefined,
+      timeZone: "UTC",
+    });
+  const label =
+    view === "Month"
+      ? first.toLocaleDateString("en-GB", {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : format(first) + " – " + format(dates[6], true);
   return (
     <>
       <div className="actions">
         {["Month", "Week", "List"].map((v) => (
           <button
+            aria-pressed={view === v}
             className={"btn " + (v === view ? "" : "btn--ghost")}
             key={v}
             onClick={() => {
+              choose("");
               setView(v);
               setOffset(0);
             }}
@@ -59,24 +92,42 @@ export default function Calendar({
       </div>
       {view !== "List" && (
         <>
-          <div className="line my-5">
-            <button onClick={() => setOffset(offset - 1)}>← Earlier</button>
-            {first.toLocaleDateString("en-IN", {
-              month: "long",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-            <button onClick={() => setOffset(offset + 1)}>Later →</button>
+          <div className="line calendar-month">
+            <button
+              aria-label="Earlier"
+              onClick={() => {
+                choose("");
+                setOffset(offset - 1);
+              }}
+            >
+              ←
+            </button>
+            <strong>{label}</strong>
+            <button
+              aria-label="Later"
+              onClick={() => {
+                choose("");
+                setOffset(offset + 1);
+              }}
+            >
+              →
+            </button>
           </div>
-          <div className="dates">
-            {Array.from({ length }, (_, i) => {
-              const d = new Date(first.getTime() + (i - lead) * 86400000),
-                date = d.toISOString().slice(0, 10);
+          <div className="dates agenda-grid">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+              <strong key={day}>{day}</strong>
+            ))}
+            {dates.map((d, i) => {
+              const date = keyFor(d),
+                events = items.filter((r) => r.due.startsWith(date));
               return i < lead ? (
-                <div key={i} />
+                <div key={date} />
               ) : (
-                <div
-                  key={i}
+                <button
+                  key={date}
+                  aria-pressed={chosen === date}
+                  aria-label={format(d, true) + ", " + events.length + " items"}
+                  onClick={() => choose(chosen === date ? "" : date)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault();
@@ -91,41 +142,61 @@ export default function Calendar({
                       });
                   }}
                 >
-                  {d.toLocaleDateString("en-IN", {
-                    weekday: "short",
-                    day: "numeric",
-                    timeZone: "UTC",
-                  })}
-                  {items
-                    .filter((r) => r.due.startsWith(date))
-                    .map((r) => (
-                      <span
-                        key={r.id}
-                        draggable={admin && r.state === "scheduled"}
-                        onDragStart={(e) =>
-                          e.dataTransfer.setData("text/plain", r.id)
-                        }
-                      >
-                        {r.title}
-                      </span>
-                    ))}
-                </div>
+                  <b
+                    className={date === keyFor(new Date(now)) ? "current" : ""}
+                  >
+                    {d.getUTCDate()}
+                  </b>
+                  {events.length > 0 && <i aria-hidden />}
+                  {events.map((r) => (
+                    <span
+                      key={r.id}
+                      draggable={admin && r.state === "scheduled"}
+                      onDragStart={(e) =>
+                        e.dataTransfer.setData("text/plain", r.id)
+                      }
+                    >
+                      {r.title}
+                    </span>
+                  ))}
+                </button>
               );
             })}
           </div>
         </>
       )}
-      {items.length === 0 && <p className="panel">No dates planned yet.</p>}
-      {view === "List" &&
-        items.map((r) => (
-          <p className="item" key={r.id}>
-            {r.title}
-            <span>{r.due.slice(0, 16).replace("T", " ")} IST</span>
-          </p>
-        ))}
+      <div className="line day-heading">
+        <h2>{chosen ? format(new Date(chosen), true) : "Schedule"}</h2>
+        {chosen && (
+          <button className="textlink" onClick={() => choose("")}>
+            Show all
+          </button>
+        )}
+      </div>
+      {upcoming.length === 0 && (
+        <p className="panel">
+          Nothing planned for{" "}
+          {chosen
+            ? "this day"
+            : view === "List"
+              ? "this workspace"
+              : "this " + view.toLowerCase()}
+          .
+        </p>
+      )}
+      {upcoming.map((r) => (
+        <button className="item" key={r.id} onClick={() => open(r)}>
+          <strong>{r.title}</strong>
+          <span>
+            {format(new Date(r.due.slice(0, 10)), view === "List")}{" "}
+            {r.due.length > 10 ? r.due.slice(11, 16) + " IST" : ""}
+          </span>
+        </button>
+      ))}
       {admin && (
         <p className="small mt-4">
-          Drag a scheduled post to another date or edit its time in Studio.
+          Edit publishing times in Studio. On desktop, drag a scheduled post to
+          another date.
         </p>
       )}
     </>

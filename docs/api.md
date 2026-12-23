@@ -4,7 +4,7 @@ JSON writes from browsers require matching Origin and Host. Application errors u
 
 | Route | Behaviour |
 | --- | --- |
-| POST /api/assessment | Submit the seven-step answers and explicit consent. Creates a lead, consent, response, report and notification together. Returns a private link when database storage is enabled. |
+| POST /api/assessment | Submit the three-step diagnostic answers and explicit consent. Creates a lead, consent, response, report and notification together. Returns a private link when database storage is enabled. |
 | GET /diagnostic/result/[token] | Looks up a SHA-256 digest under an expiry-limited policy. No email is shown. |
 | POST /api/platform | Accepts an action from src/lib/platform/workflow.ts. Pass org and op plus kind and fields for creation or id and revision for changes. Refresh after writes. Paid and order effects require trusted server context. |
 | POST /api/platform with op redeem | Validates a single-use invite token under the signed-in email. |
