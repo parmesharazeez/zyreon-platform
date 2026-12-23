@@ -1,3 +1,4 @@
+import { checkDraft, interceptGmail, support } from "./email";
 import { test, expect } from "@playwright/test";
 test("founder releases a draft, client comments, approves and simulates payment", async ({
   page,
@@ -65,6 +66,15 @@ test("diagnostic persists and returns a private report", async ({
   await expect(page.locator("h1")).toContainText("Creative", {
     timeout: 18000,
   });
+  const requestCall = page.getByRole("link", {
+    name: "Request a review call by email",
+  });
+  if (await requestCall.isVisible()) {
+    await interceptGmail(page.context());
+    await checkDraft(page, requestCall, support, "Diagnostic review call");
+  } else {
+    await expect(page.locator(".report form")).toBeVisible();
+  }
 });
 test("founder books availability, checks the outbox and drafts a monthly plan", async ({
   page,

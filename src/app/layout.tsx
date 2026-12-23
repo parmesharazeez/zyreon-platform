@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif, Space_Mono } from "next/font/google";
 import "./globals.css";
 import "./studio.css";
+import "./motion.css";
 import Navbar from "@/components/navigation/Navbar";
 import Footer from "@/components/navigation/Footer";
 import { ClerkProvider } from "@clerk/nextjs";

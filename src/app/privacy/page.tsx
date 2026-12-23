@@ -1,3 +1,4 @@
+import EmailLink from "@/components/ui/EmailLink";
 export default function Privacy() {
   return (
     <article className="wrap band">
@@ -17,10 +18,8 @@ export default function Privacy() {
       </p>
       <p>
         Report expiry does not erase the enquiry. Contact{" "}
-        <a className="underline" href="mailto:zyreonsupport@gmail.com">
-          zyreonsupport@gmail.com
-        </a>{" "}
-        to withdraw consent, request access, correction or erasure, or raise a
+        <EmailLink className="underline" subject="Privacy request" /> to
+        withdraw consent, request access, correction or erasure, or raise a
         concern.
       </p>
     </article>

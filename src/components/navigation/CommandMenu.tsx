@@ -12,7 +12,7 @@ import {
   User,
   ExternalLink,
 } from "lucide-react";
-import { FOUNDER } from "@/data/zyreon";
+import { FOUNDER, gmailCompose } from "@/data/zyreon";
 
 const COMMAND_ITEMS = [
   {
@@ -81,7 +81,7 @@ const COMMAND_ITEMS = [
       },
       {
         label: `Email (${FOUNDER.email})`,
-        href: FOUNDER.gmailHref,
+        href: gmailCompose(),
         icon: ExternalLink,
         description: "Open a new message in Gmail",
         external: true,

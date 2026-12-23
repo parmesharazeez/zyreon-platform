@@ -6,9 +6,18 @@ export const FOUNDER = {
   instagram: 'https://www.instagram.com/zyreon.co/',
   instagramHandle: '@zyreon.co',
   email: 'zyreonsupport@gmail.com',
-  gmailHref:
-    'https://mail.google.com/mail/?view=cm&fs=1&to=zyreonsupport@gmail.com&su=Working%20with%20Zyreon',
 };
+
+export function gmailCompose(
+  to = FOUNDER.email,
+  subject = 'Working with Zyreon',
+  body = '',
+) {
+  const params = new URLSearchParams({ view: 'cm', fs: '1', to });
+  if (subject) params.set('su', subject);
+  if (body) params.set('body', body);
+  return 'https://mail.google.com/mail/?' + params.toString();
+}
 
 export interface AgencyPillar {
   num: string;

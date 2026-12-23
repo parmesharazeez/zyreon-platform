@@ -1,4 +1,5 @@
 "use client";
+import EmailLink from "@/components/ui/EmailLink";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -27,7 +28,7 @@ export default function Footer() {
                 alt="Zyreon"
               />
             </Link>
-            <a href={"mailto:" + FOUNDER.email}>{FOUNDER.email}</a>
+            <EmailLink />
           </div>
           <div>
             <Link href="/services">Services</Link>

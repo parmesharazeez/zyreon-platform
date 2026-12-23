@@ -1,3 +1,4 @@
+import EmailLink from "@/components/ui/EmailLink";
 import { enabled } from "@/lib/platform/delivery";
 import {
   identity,
@@ -38,7 +39,9 @@ export default async function Portal({ admin = false }: { admin?: boolean }) {
         <h1>Waiting for an invitation.</h1>
         <p className="lead mt-6">
           Open the private link from your project lead with this account.
-          Contact zyreonsupport@gmail.com if you need a new one.
+          Contact{" "}
+          <EmailLink className="underline" subject="New invitation request" />{" "}
+          if you need a new one.
         </p>
         <Exit />
       </section>

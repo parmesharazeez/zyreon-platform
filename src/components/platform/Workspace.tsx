@@ -1,4 +1,5 @@
 "use client";
+import EmailLink from "@/components/ui/EmailLink";
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -659,17 +660,14 @@ export default function Workspace({
             </button>
           </>
         ) : (
-          <a
+          <EmailLink
             className="btn btn--ghost"
-            href={
-              "mailto:" +
-              encodeURIComponent(r.data.email) +
-              "?body=" +
-              encodeURIComponent("Hello " + r.title + ",\n\n")
-            }
+            to={r.data.email}
+            subject=""
+            body={"Hello " + r.title + ",\n\n"}
           >
-            Open email draft
-          </a>
+            Open Gmail draft
+          </EmailLink>
         )}
       </article>
     );

@@ -25,7 +25,7 @@ export default function Navbar() {
   return (
     <>
       <header
-        className="mast"
+        className={compact ? "mast" : "mast mast--sticky"}
         onKeyDown={(e) => {
           if (open && e.key === "Escape") {
             toggle(false);

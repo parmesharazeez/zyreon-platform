@@ -1,3 +1,4 @@
+import EmailLink from "@/components/ui/EmailLink";
 import { useState } from "react";
 import { Row } from "@/lib/platform/model";
 import {
@@ -160,19 +161,14 @@ export function Outbox({
               </button>
             )}
             {channel === "email" && (
-              <a
+              <EmailLink
                 className="underline"
-                href={
-                  "mailto:" +
-                  encodeURIComponent(recipient) +
-                  "?subject=" +
-                  encodeURIComponent(message.subject || "") +
-                  "&body=" +
-                  encodeURIComponent(message.payload)
-                }
+                to={recipient}
+                subject={message.subject || ""}
+                body={message.payload}
               >
-                Open email draft
-              </a>
+                Open Gmail draft
+              </EmailLink>
             )}
           </div>
         </>

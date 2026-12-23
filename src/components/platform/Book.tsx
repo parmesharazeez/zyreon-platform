@@ -1,4 +1,5 @@
 "use client";
+import EmailLink from "@/components/ui/EmailLink";
 import { useState } from "react";
 export function Book({
   token,
@@ -22,12 +23,9 @@ export function Book({
     );
   if (!times.length)
     return (
-      <a
-        className="btn btn--accent"
-        href="mailto:zyreonsupport@gmail.com?subject=Diagnostic%20review%20call"
-      >
+      <EmailLink className="btn btn--accent" subject="Diagnostic review call">
         Request a review call by email
-      </a>
+      </EmailLink>
     );
   return (
     <form

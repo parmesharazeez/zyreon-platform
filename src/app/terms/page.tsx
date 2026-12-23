@@ -1,3 +1,4 @@
+import EmailLink from "@/components/ui/EmailLink";
 export default function Terms() {
   return (
     <article className="wrap band">
@@ -10,8 +11,8 @@ export default function Terms() {
       <p>
         Review each version before approval. Scope, fees, ownership and
         cancellation are governed by your signed engagement. Simulated payments
-        and publishing have no external effect. Direct questions to
-        zyreonsupport@gmail.com.
+        and publishing have no external effect. Direct questions to{" "}
+        <EmailLink className="underline" subject="Working with Zyreon" />.
       </p>
     </article>
   );

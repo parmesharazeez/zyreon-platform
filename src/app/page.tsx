@@ -1,3 +1,4 @@
+import Journey from "@/components/agency/Journey";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, ArrowDown } from "lucide-react";
@@ -43,45 +44,7 @@ export default function Home() {
         </a>
       </section>
       <Overview />
-      <section className="process">
-        <div className="frame">
-          <div>
-            <p className="eyeline">Working together</p>
-            <h2>
-              From first call
-              <br />
-              to final <em>sign-off.</em>
-            </h2>
-            <Link className="textlink" href="/demo?view=client">
-              Try the client workspace <ArrowUpRight size={17} />
-            </Link>
-          </div>
-          <ol>
-            {[
-              [
-                "Find your starting point",
-                "Answer a few questions and get a private recommendation. Choose a time to discuss it with Parmeshar.",
-              ],
-              [
-                "Agree on the work",
-                "Review the scope, timeline and fee before you commit. Share your goals and references in your workspace.",
-              ],
-              [
-                "Review and refine",
-                "Comment on drafts, approve what goes out and see what changed each month.",
-              ],
-            ].map(([title, body], i) => (
-              <li key={title}>
-                <span>0{i + 1}</span>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <Journey />
       <Start />
     </>
   );

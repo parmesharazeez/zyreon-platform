@@ -1,3 +1,4 @@
+import EmailLink from "@/components/ui/EmailLink";
 import { ArrowUpRight } from "lucide-react";
 import { FOUNDER } from "@/data/zyreon";
 import { Heading, Start } from "@/components/agency/Studio";
@@ -35,9 +36,9 @@ export default function About() {
               You see the work as it develops. Each month, we look at which
               ideas led to conversations and decide what to try next.
             </p>
-            <a className="textlink" href={"mailto:" + FOUNDER.email}>
+            <EmailLink className="textlink">
               {FOUNDER.email} <ArrowUpRight size={16} />
-            </a>
+            </EmailLink>
           </div>
         </section>
       </div>

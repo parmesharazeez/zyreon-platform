@@ -1,20 +1,30 @@
-import { FOUNDER } from '@/data/zyreon';
+import type { ReactNode } from "react";
+import { FOUNDER, gmailCompose } from "@/data/zyreon";
 
 interface EmailLinkProps {
   className?: string;
-  label?: string;
+  children?: ReactNode;
+  to?: string;
+  subject?: string;
+  body?: string;
 }
 
-export default function EmailLink({ className, label = FOUNDER.email }: EmailLinkProps) {
+export default function EmailLink({
+  className,
+  children,
+  to = FOUNDER.email,
+  subject,
+  body,
+}: EmailLinkProps) {
   return (
     <a
-      href={FOUNDER.gmailHref}
+      href={gmailCompose(to, subject, body)}
       target="_blank"
       rel="noopener noreferrer"
-      title={`Compose email to ${FOUNDER.email} in Gmail`}
+      title={"Compose email to " + to + " in Gmail (opens in a new tab)"}
       className={className}
     >
-      {label}
+      {children ?? to}
     </a>
   );
 }
