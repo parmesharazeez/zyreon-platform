@@ -50,6 +50,7 @@ export const action = z
       "resolve",
       "edit",
       "stage",
+      "followup",
       "release",
       "approve",
       "change",
@@ -79,6 +80,7 @@ export const action = z
     amount: z.number().int().positive().max(1e11).optional(),
     tax: z.number().int().min(0).max(10000).optional(),
     channel: z.string().max(60).optional(),
+    leadId: z.uuid().optional(),
     reference: z.uuid().optional(),
     task: z
       .enum(["repurpose", "meeting", "research", "outreach", "planner"])
@@ -249,13 +251,32 @@ export function transition(
                 .join("\n");
         }
         check(text, "Write the draft first.");
-        add(k, title, {
+        const draft = add(k, title, {
           state: "admin_review",
           visibility: k === "proposals" ? "admin" : "staff",
           body: text,
           data,
           amount: a.amount ?? null,
         });
+        if (k === "proposals" && a.leadId) {
+          const lead = input.find(
+            (r) =>
+              r.id === a.leadId &&
+              r.kind === "leads" &&
+              r.organisation_id === agency,
+          );
+          check(
+            admin && lead && lead.data.email === email,
+            "The proposal email must match this lead.",
+          );
+          add("deals", title, {
+            visibility: "admin",
+            state: "Proposal",
+            data: { lead: lead.id, proposal: draft.id },
+          });
+          if (!["Won", "Closed"].includes(lead.state))
+            change(lead, { state: "Proposal" });
+        }
       } else if (k === "metrics") {
         check(
           admin &&
@@ -402,6 +423,16 @@ export function transition(
             change(related, { visibility: "owner" });
         }
       }
+    } else if (op === "followup") {
+      check(
+        (t.kind === "leads" && admin) ||
+          (t.kind === "contacts" && role !== "buyer"),
+      );
+      check(
+        !due || z.iso.date().safeParse(due).success,
+        "Choose a valid follow-up date.",
+      );
+      change(t, { due });
     } else if (op === "stage") {
       const choices =
         t.kind === "leads" && admin
@@ -574,6 +605,28 @@ export function transition(
           !t.data.order,
       );
       change(t, { data: { ...t.data, order: internal.order } });
+    } else if (op === "activate") {
+      check(
+        internal.demo &&
+          role === "buyer" &&
+          t.kind === "invoices" &&
+          t.state === "paid" &&
+          t.data.email === actor.email,
+      );
+      check(
+        !rows.some(
+          (r) =>
+            r.kind === "memberships" &&
+            r.state === "owner" &&
+            !r.data.revokedUser,
+        ),
+        "This workspace already has an owner. Request an invitation.",
+      );
+      add("memberships", actor.email, {
+        visibility: "admin",
+        state: "owner",
+        data: { user: actor.uid },
+      });
     } else if (op === "paid") {
       check(
         t.kind === "invoices" &&
@@ -581,6 +634,22 @@ export function transition(
           (internal.payment || internal.demo),
       );
       change(t, { state: "paid" });
+      const deal = rows.find(
+        (v) =>
+          v.kind === "deals" &&
+          v.data.proposal === t.data.proposal &&
+          t.data.proposal,
+      );
+      if (deal) {
+        change(deal, { state: "Won" });
+        const lead = input.find(
+          (v) =>
+            v.kind === "leads" &&
+            v.organisation_id === agency &&
+            v.id === deal.data.lead,
+        );
+        if (lead) change(lead, { state: "Won" });
+      }
       add("notifications", "Payment confirmed · " + t.title, {
         visibility: "admin",
         data: { invoice: t.id },

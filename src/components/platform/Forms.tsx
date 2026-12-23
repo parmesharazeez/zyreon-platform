@@ -87,6 +87,7 @@ export function Composer({
             email: val("email"),
             source: val("source"),
             channel: val("channel"),
+            leadId: proposal ? lead?.id : undefined,
           };
           if (kind === "organisations") a.org = crypto.randomUUID();
           if (kind === "invitations") {

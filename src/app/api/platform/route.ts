@@ -66,6 +66,13 @@ export async function POST(req: Request) {
           rows.some((r) => r.kind === "organisations"),
           "Choose an organisation first.",
         );
+      if (a.kind === "proposals" && a.leadId) {
+        check(actor.admin);
+        const leads = await list(sql, agency);
+        rows.push(
+          ...leads.filter((v) => v.kind === "leads" && v.id === a.leadId),
+        );
+      }
       const key = a.op === "invite" ? token() : undefined;
       const opts: {
         inviteHash?: string;

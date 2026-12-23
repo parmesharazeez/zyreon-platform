@@ -1,7 +1,7 @@
 import { reconcile } from "../src/lib/platform/reconcile";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agency, Actor } from "../src/lib/platform/model";
+import { agency, Actor, row } from "../src/lib/platform/model";
 import { transition, Action } from "../src/lib/platform/workflow";
 import {
   transaction,
@@ -35,12 +35,12 @@ test(
           a: Omit<Action, "org">,
           internal = {},
         ) {
-          const writes = transition(
-            await as(actor),
-            actor,
-            { ...a, org },
-            internal,
-          );
+          const rows = await as(actor);
+          if (a.leadId)
+            rows.push(
+              ...(await list(sql, agency)).filter((r) => r.id === a.leadId),
+            );
+          const writes = transition(rows, actor, { ...a, org }, internal);
           for (const w of writes)
             await (w.revision === 1 ? insert : update)(sql, w);
           return writes[0];
@@ -55,9 +55,16 @@ test(
           kind: "organisations",
           title: "Temporary test",
         });
+        const lead = row(agency, "leads", "Fictional buyer", {
+          visibility: "admin",
+          state: "New",
+          data: { email: client.email },
+        });
+        await insert(sql, lead);
         const proposal = await act(system, {
           op: "add",
           kind: "proposals",
+          leadId: lead.id,
           email: client.email,
           title: "Scope",
           body: "Proposed work",
@@ -69,6 +76,9 @@ test(
         await act(client, { op: "accept", id: proposal.id, revision: 2 });
         const invoice = (await as(client)).find((v) => v.kind === "invoices")!;
         assert.equal(invoice.amount, 10500);
+        const activate = async () =>
+          (await sql`select zyreon.activate_paid(${invoice.id}) as ok`)[0].ok;
+        assert.equal(await activate(), false);
         const order = crypto.randomUUID();
         await act(
           system,
@@ -89,13 +99,27 @@ test(
           (await as(system)).filter((v) => v.kind === "payments").length,
           1,
         );
+        assert.equal(
+          (await list(sql, agency)).find((r) => r.id === lead.id)?.state,
+          "Won",
+        );
+        const member = {
+          uid: crypto.randomUUID(),
+          email: "member-" + org + "@example.com",
+          admin: false,
+        };
+        await as(member);
+        assert.equal(await activate(), false);
+        await as(client);
+        assert.equal(await activate(), true);
+        assert.equal(await activate(), false);
         const digest = hash(token());
         await act(
           system,
-          { op: "invite", state: "owner", email: client.email },
+          { op: "invite", state: "member", email: member.email },
           { inviteHash: digest },
         );
-        await as(client);
+        await as(member);
         assert.equal(
           (await sql`select zyreon.claim_invite(${digest}) as claimed`)[0]
             .claimed,
@@ -178,7 +202,9 @@ test(
           due: "2098-05-10T12:30",
         })[0];
         await insert(sql, slot);
-        const req = new Request("https://example.org/api/assessment");
+        const req = new Request("https://example.org/api/assessment", {
+          headers: { "x-real-ip": crypto.randomUUID() },
+        });
         await throttle(sql, req, 1);
         await assert.rejects(throttle(sql, req, 1));
         assert.equal(await reserve(sql, first, slot.id), slot.due);

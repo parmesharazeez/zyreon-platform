@@ -115,3 +115,57 @@ test("mobile navigation, privacy request and founder resolution", async ({
     360,
   );
 });
+test("CRM to proposal, buyer acceptance, activation and onboarding", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("CRM");
+  await page.getByText("View details").first().click();
+  await click("Prepare proposal");
+  await page.getByText("+ Create organisation").click();
+  await click("Save");
+  await page.getByText("+ Create draft").click();
+  const form = page.locator("form").filter({ hasText: "Fee · INR" });
+  await form
+    .locator("[name=body]")
+    .fill("Review the positioning and deliver a brand brief.");
+  await form.locator("[name=amount]").fill("3500");
+  await click("Save for review");
+  await click("Share for approval");
+  await click("View as buyer · hello@example.com");
+  await click("Accept proposal");
+  await click("Simulate payment");
+  await click("Activate workspace");
+  for (let i = 0; i < 5; i++) {
+    await page.locator("textarea").fill("Fictional answer " + (i + 1));
+    await click(i === 4 ? "Submit answers" : "Continue");
+  }
+  await expect(page.getByText(/Fictional answer 4/)).toBeVisible();
+  await click("View as founder");
+  await click("CRM");
+  await expect(
+    page.getByRole("cell", { name: "Won", exact: true }),
+  ).toBeVisible();
+});
+
+test("founder reviews template checks and follows up on an enquiry", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  await click("Templates");
+  await click("Run template checks");
+  await expect(page.getByText("10 of 10 passed")).toBeVisible();
+  await click("CRM");
+  await page.getByText("View details").first().click();
+  await page.getByLabel("Next follow-up").fill("2020-01-02");
+  await click("Save follow-up");
+  await click("Today");
+  await page.getByRole("button", { name: /Follow-ups/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Indigo Kite.*2020-01-02/ }),
+  ).toBeVisible();
+});

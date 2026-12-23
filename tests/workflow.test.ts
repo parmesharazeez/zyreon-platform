@@ -63,3 +63,22 @@ test("two gates, stale approvals, edits and exactly one simulated publication", 
   assert.throws(() => transition(r, admin, run));
   assert.equal(r.find((i) => i.id === id)?.state, "published");
 });
+
+import { connections } from "../src/lib/platform/workflow";
+test("each mock integration can fail, retry and disconnect independently", () => {
+  const org = crypto.randomUUID(),
+    actor = { uid: "founder", admin: true, email: "qa@example.com" };
+  let rows = [row(org, "organisations", "Example", { id: org })];
+  for (const title of connections)
+    for (const state of ["connected", "failed", "connected", "offline"]) {
+      rows = merge(
+        rows,
+        transition(rows, actor, { op: "connect", org, title, state }),
+      );
+      assert.equal(
+        rows.find((r) => r.kind === "integrations" && r.title === title)?.state,
+        state,
+      );
+      assert.ok(rows.find((r) => r.id === org));
+    }
+});

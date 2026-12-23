@@ -113,3 +113,11 @@ test("prompt injection remains data, no cross-client input, invalid output retri
     process.env = saved;
   }
 });
+
+import { evaluatePrompts } from "../src/lib/platform/evaluations";
+import { prompts } from "../src/lib/platform/prompts";
+test("all preview templates pass fictional workspace and editorial checks", () => {
+  const results = evaluatePrompts();
+  assert.equal(results.length, Object.keys(prompts).length);
+  for (const r of results) assert.ok(r.passed, r.name);
+});

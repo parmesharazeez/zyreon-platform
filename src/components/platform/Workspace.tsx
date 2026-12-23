@@ -18,6 +18,7 @@ import {
   visible,
 } from "@/lib/platform/model";
 import {
+  action,
   connections,
   drafts,
   merge,
@@ -26,6 +27,7 @@ import {
   transition,
 } from "@/lib/platform/workflow";
 import { mockDraft, prompts, version } from "@/lib/platform/prompts";
+import { evaluatePrompts } from "@/lib/platform/evaluations";
 import { customer } from "@/lib/platform/demo";
 import { Exit } from "./Access";
 import { Composer, Onboard, Send } from "./Forms";
@@ -53,6 +55,7 @@ const names: Partial<Record<Kind, string>> = {
   tasks: "Project",
   meetings: "Meetings",
   leads: "CRM",
+  contacts: "Pipeline",
   invoices: "Billing",
   jobs: "Jobs",
   messages: "Messages",
@@ -74,12 +77,21 @@ export default function Workspace({
   );
   const [sandbox, setSandbox] = useState(initial),
     [asClient, setAsClient] = useState(false);
-  const user = asClient ? customer : actor;
+  const [buyer, setBuyer] = useState<Actor>();
+  const user = demo && asClient ? buyer || customer : actor;
   const all = demo ? visible(sandbox, user) : initial;
   const orgs = all.filter((r) => r.kind === "organisations");
+  const options = orgs.map((r) => ({ id: r.id, title: r.title }));
+  for (const v of all)
+    if (
+      v.visibility === "buyer" &&
+      !options.some((o) => o.id === v.organisation_id)
+    )
+      options.push({ id: v.organisation_id, title: "Proposal · " + v.title });
+
   const [selected, select] = useState("");
   const org =
-    orgs.find((o) => o.id === selected)?.id ||
+    options.find((o) => o.id === selected)?.id ||
     orgs[0]?.id ||
     all.find((r) => r.visibility === "buyer")?.organisation_id ||
     agency;
@@ -103,6 +115,7 @@ export default function Workspace({
     [service, setService] = useState<Row>();
   const [query, search] = useState("");
   const [scope, setScope] = useState("");
+  const [checks, setChecks] = useState<ReturnType<typeof evaluatePrompts>>([]);
   const global =
     admin &&
     [
@@ -168,7 +181,10 @@ export default function Workspace({
     setLink("");
     try {
       if (demo) {
-        const writes = transition(sandbox, user, a, {
+        const valid = action.safeParse(a);
+        if (!valid.success)
+          throw Error("Please check the form fields and try again.");
+        const writes = transition(sandbox, user, valid.data, {
           demo: true,
           inviteHash: "demo",
           generated:
@@ -188,6 +204,8 @@ export default function Workspace({
         if (data.invite) setLink(location.origin + data.invite);
         refresh(() => router.refresh());
       }
+      if (a.op === "accept") go("Billing", a.org);
+      if (a.kind === "proposals") setLead(undefined);
       if (a.op === "activate") {
         go("Onboarding", a.org);
       }
@@ -453,6 +471,15 @@ export default function Workspace({
     (r) => ["tasks", "milestones"].includes(r.kind) && r.state !== "done",
   );
   const overdue = tasks.filter((r) => r.due && r.due < today);
+  const followups = relevant
+    .filter(
+      (r) =>
+        ["leads", "contacts"].includes(r.kind) &&
+        r.due &&
+        r.due.slice(0, 10) <= today &&
+        !["Closed", "Won"].includes(r.state),
+    )
+    .sort((a, b) => a.due.localeCompare(b.due));
   const failed = all.filter((r) => r.kind === "jobs" && r.state === "failed");
   const project = find("projects")[0];
   const nextMeeting = rows
@@ -460,6 +487,7 @@ export default function Workspace({
     .sort((a, b) => a.due.localeCompare(b.due))[0];
   const stats: [string, Row[]][] = [
     ["Review", needsReview],
+    ["Follow-ups", followups],
     ...(admin
       ? ([
           ["New leads", fresh],
@@ -517,6 +545,25 @@ export default function Workspace({
         </p>
         <p className="copy">{r.body}</p>
         {r.due && <p>Follow up · {r.due}</p>}
+        <form
+          key={r.revision}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const due = String(new FormData(e.currentTarget).get("date"));
+            send({ ...ref(r), op: "followup", due });
+          }}
+        >
+          <label>
+            Next follow-up
+            <input
+              type="date"
+              name="date"
+              className="field"
+              defaultValue={r.due.slice(0, 10)}
+            />
+          </label>
+          <button className="btn btn--ghost">Save follow-up</button>
+        </form>
         {r.data.source && (
           <a className="underline" href={r.data.source} rel="noreferrer">
             View source
@@ -731,6 +778,9 @@ export default function Workspace({
                   {orgName(r.organisation_id)} / {r.kind.replaceAll("_", " ")}
                 </span>
                 {r.title}
+                {r.due && (
+                  <span className="muted"> · {r.due.slice(0, 10)}</span>
+                )}
               </span>
               <ChevronRight size={18} />
             </button>
@@ -963,10 +1013,35 @@ export default function Workspace({
     if (tab === "Templates")
       return (
         <>
+          <section className="panel">
+            <h2>Template checks</h2>
+            <p>
+              Use fictional workspaces to check task selection, source handling,
+              client separation and warnings for unsupported claims. This runs
+              locally and cannot measure live model quality.
+            </p>
+            <button
+              className="btn btn--ghost"
+              onClick={() => setChecks(evaluatePrompts())}
+            >
+              Run template checks
+            </button>
+            <p role="status">
+              {checks.length > 0 &&
+                checks.filter((c) => c.passed).length +
+                  " of " +
+                  checks.length +
+                  " passed"}
+            </p>
+          </section>
           {Object.entries(prompts).map(([k, v]) => (
             <article key={k}>
               <p className="label">
                 {k} · v{version}
+                {checks.length > 0 &&
+                  (checks.find((c) => c.name === k)?.passed
+                    ? " · Passed"
+                    : " · Check failed")}
               </p>
               {v}
             </article>
@@ -1135,6 +1210,12 @@ export default function Workspace({
         <>
           <p className="label">Test mode · No real charges</p>
           {!find("invoices").length && empty("Accepted proposals appear here.")}
+          {demo && role === "buyer" && (
+            <p>
+              Simulate the payment below, then activate the workspace to begin
+              onboarding.
+            </p>
+          )}
           {find("invoices").map((r) => (
             <article key={r.id}>
               <span className="signal">
@@ -1304,12 +1385,35 @@ export default function Workspace({
       {demo && (
         <div className="panel line">
           <span>Fictional demo · Changes reset on reload.</span>
+          {!asClient &&
+            Array.from(
+              new Set(
+                rows
+                  .filter(
+                    (r) => r.kind === "proposals" && r.visibility === "buyer",
+                  )
+                  .map((r) => r.data.email),
+              ),
+            ).map((email) => (
+              <button
+                className="btn btn--accent"
+                key={email}
+                onClick={() => {
+                  setBuyer({ uid: "demo:" + email, email, admin: false });
+                  setAsClient(true);
+                  go("Proposals", org);
+                }}
+              >
+                View as buyer · {email}
+              </button>
+            ))}
           <button
             className="btn"
             onClick={() => {
+              setBuyer(undefined);
               setAsClient(!asClient);
               go(asClient ? "Today" : "Home");
-              select("");
+              if (!asClient) select("");
             }}
           >
             {asClient ? "View as founder" : "View as client"}
@@ -1324,17 +1428,22 @@ export default function Workspace({
           <strong>{admin ? "Parmeshar" : user.email}</strong>
         </div>
         <div className="actions">
-          {orgs.length > 0 && (
+          {options.length > 0 && (
             <select
               aria-label="Organisation"
               value={org}
               onChange={(e) => {
                 setLead(undefined);
                 setService(undefined);
-                go("Project", e.target.value);
+                go(
+                  roleFor(all, user, e.target.value) === "buyer"
+                    ? "Proposals"
+                    : "Project",
+                  e.target.value,
+                );
               }}
             >
-              {orgs.map((o) => (
+              {options.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.title}
                 </option>

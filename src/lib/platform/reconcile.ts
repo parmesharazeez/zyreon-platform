@@ -1,5 +1,5 @@
 import type { Tx } from "./server";
-import { check, row } from "./model";
+import { check, row, agency } from "./model";
 import { list, system, update, insert } from "./server";
 import { transition } from "./workflow";
 import type { verify } from "./payment";
@@ -22,8 +22,18 @@ export async function reconcile(
   )
     return;
   const org = invoice.organisation_id;
+  const rows = await list(sql, org);
+  const deal = rows.find(
+    (v) => v.kind === "deals" && v.data.proposal === invoice.data.proposal,
+  );
+  if (deal)
+    rows.push(
+      ...(await list(sql, agency)).filter(
+        (v) => v.kind === "leads" && v.id === deal.data.lead,
+      ),
+    );
   const writes = transition(
-    await list(sql, org),
+    rows,
     system,
     { op: "paid", org, id: invoice.id, revision: invoice.revision },
     { payment: p.id },
